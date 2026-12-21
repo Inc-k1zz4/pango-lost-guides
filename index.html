@@ -1,1 +1,81 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Pango & the Lost Guides</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#1a120b;height:100vh;overflow:hidden;color:#fff}
+#app{position:relative;width:100%;height:100%}
+.screen{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .3s}
+.screen.active{opacity:1;pointer-events:all}
+#map{background:linear-gradient(180deg,#87CEEB 0%,#F4A460 40%,#228B22 100%)}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;z-index:30}
+.pill{background:rgba(255,255,255,.9);color:#222;padding:6px 12px;border-radius:20px;font-weight:bold}
+.node{position:absolute;width:56px;height:56px;border-radius:50%;background:#8B5A2B;border:3px solid #FFD700;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;cursor:pointer;z-index:10;box-shadow:0 4px 0 #5a3a1a}
+.node.unlocked{background:#6B8E23}
+.node.current{animation:pulse 1.5s infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.pango{position:absolute;width:64px;height:64px;border-radius:50%;background:#8B5A2B;border:4px solid #FFD700;z-index:20;transition:left 1s cubic-bezier(.34,1.56,.64,1),top 1s cubic-bezier(.34,1.56,.64,1);left:46%;top:72%;display:flex;align-items:center;justify-content:center;font-size:2em}
+.play{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);background:linear-gradient(145deg,#E9C46A,#F4A261);color:#2c1810;border:none;padding:16px 48px;font-size:1.3em;font-weight:800;border-radius:40px;box-shadow:0 6px 0 #C2410C;z-index:50;cursor:pointer}
+#game{background:linear-gradient(180deg,#87CEEB,#F4A460 50%,#D2691E);display:flex;flex-direction:column;align-items:center;padding:8px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:min(94vw,340px);margin:8px 0}
+.cell{aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.7em;cursor:pointer}
+.r0{background:#E07A5F}.r1{background:#81B29A}.r2{background:#F2CC8F}.r3{background:#3D405B}.r4{background:#F4A261}
+button{background:#E07A5F;color:#fff;border:none;padding:8px 12px;border-radius:10px;font-weight:bold;cursor:pointer;margin:2px}
+#win{position:absolute;inset:0;background:rgba(0,0,0,.8);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:100}
+#win.show{display:flex}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="map" class="screen active">
+    <div class="hud">
+      <div class="pill">🐜 <span id="ants">0</span></div>
+      <div class="pill">Highest <span id="high">1</span></div>
+    </div>
+    <div class="pango" id="pango">🦡</div>
+    <div class="node unlocked current" style="left:48%;top:76%" data-lv="1">1</div>
+    <div class="node" style="left:40%;top:62%" data-lv="2">2</div>
+    <div class="node" style="left:52%;top:50%" data-lv="3">3</div>
+    <div class="node" style="left:42%;top:38%" data-lv="4">4</div>
+    <div class="node" style="left:55%;top:26%" data-lv="5">5</div>
+    <div class="node" style="left:46%;top:14%" data-lv="6">6</div>
+    <button class="play" onclick="enter()">Play Level</button>
+  </div>
+  <div id="game" class="screen">
+    <div style="width:100%;display:flex;justify-content:space-between"><button onclick="toMap()">← Map</button><div id="name">Level 1</div><div>🐜 <span id="gants">0</span></div></div>
+    <div id="status" style="margin:4px;font-weight:bold">Select · Double-tap place · Single-tap mark</div>
+    <div id="sel" style="display:flex;gap:6px;margin:4px"></div>
+    <div class="grid" id="grid"></div>
+    <div><button onclick="reveal()">Reveal</button><button onclick="enter()">Reset</button></div>
+  </div>
+  <div id="win"><h2>Complete!</h2><p>+<span id="wa">0</span> ants</p><button class="play" style="position:static;transform:none" onclick="closeW()">Continue</button></div>
+</div>
+<script>
+const animals=["🦁","🐘","🐆","🦏","🐃"];
+const levels=[
+  {name:"Watering Hole",regions:[[2,2,1,1,1],[2,4,1,1,1],[2,4,1,1,1],[3,3,3,3,3],[0,0,0,0,0]],sol:new Set(["0,0","1,3","2,1","3,4","4,2"])},
+  {name:"Rocky Ridge",regions:[[0,0,1,1,1],[0,2,2,1,1],[3,2,2,2,1],[3,3,4,4,4],[3,3,4,4,4]],sol:new Set(["0,2","1,0","2,4","3,1","4,3"])},
+  {name:"Acacia Grove",regions:[[1,1,0,0,0],[1,2,2,0,3],[4,2,2,3,3],[4,4,4,3,3],[4,4,4,4,4]],sol:new Set(["0,1","1,3","2,0","3,2","4,4"])},
+  {name:"Sunset Cliffs",regions:[[0,1,1,2,2],[0,0,1,2,2],[3,3,3,4,4],[3,3,4,4,4],[0,3,3,4,4]],sol:new Set(["0,0","1,2","2,4","3,1","4,3"])},
+  {name:"Helping Hand",regions:[[4,4,3,3,2],[4,3,3,2,2],[4,3,1,1,0],[4,1,1,0,0],[4,1,0,0,0]],sol:new Set(["0,2","1,4","2,1","3,0","4,3"])},
+  {name:"Hidden Oasis",regions:[[2,2,0,0,1],[2,0,0,1,1],[3,3,4,1,1],[3,4,4,4,1],[3,3,4,4,4]],sol:new Set(["0,0","1,3","2,1","3,4","4,2"])}
+];
+let ants=0, highest=1, cur=0, board, sel=null, last=0;
+function ui(){document.getElementById('ants').textContent=ants;document.getElementById('gants').textContent=ants;document.getElementById('high').textContent=highest;}
+function nodes(){document.querySelectorAll('.node').forEach(n=>{const lv=+n.dataset.lv;n.classList.toggle('unlocked',lv<=highest);n.classList.toggle('current',lv===cur+1);});}
+function move(lv){const n=document.querySelector('.node[data-lv="'+lv+'"]');if(!n)return;const mr=document.getElementById('map').getBoundingClientRect();const r=n.getBoundingClientRect();document.getElementById('pango').style.left=(r.left-mr.left+4)+'px';document.getElementById('pango').style.top=(r.top-mr.top-28)+'px';}
+document.querySelectorAll('.node').forEach(n=>n.onclick=()=>{const lv=+n.dataset.lv;if(lv<=highest){cur=lv-1;nodes();move(lv);}});
+function toMap(){document.getElementById('game').classList.remove('active');document.getElementById('map').classList.add('active');nodes();move(cur+1);ui();}
+function enter(){document.getElementById('name').textContent=levels[cur].name;board=Array.from({length:5},()=>Array(5).fill(null));sel=null;document.getElementById('map').classList.remove('active');document.getElementById('game').classList.add('active');ui();const s=document.getElementById('sel');s.innerHTML='';animals.forEach(a=>{const b=document.createElement('div');b.textContent=a;b.style.cssText='font-size:1.5em;background:#fff;border:3px solid #F4A460;border-radius:8px;padding:3px 6px;cursor:pointer';b.onclick=()=>{document.querySelectorAll('#sel div').forEach(x=>x.style.borderColor='#F4A460');b.style.borderColor='#FF4500';sel=a;};s.appendChild(b);});const g=document.getElementById('grid');g.innerHTML='';const lv=levels[cur];for(let r=0;r<5;r++)for(let c=0;c<5;c++){const cell=document.createElement('div');cell.className='cell r'+lv.regions[r][c];cell.dataset.r=r;cell.dataset.c=c;cell.onpointerdown=()=>{const now=Date.now();if(now-last<280)place(r,c);else mark(r,c);last=now;};g.appendChild(cell);}}
+function mark(r,c){const cell=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');if(board[r][c]){board[r][c]=null;cell.textContent='';}else if(cell.textContent==='✕')cell.textContent='';else cell.textContent='✕';}
+function place(r,c){if(!sel)return;const lv=levels[cur];for(let i=0;i<5;i++)for(let j=0;j<5;j++)if(board[i][j]===sel){board[i][j]=null;const o=document.querySelector('.cell[data-r="'+i+'"][data-c="'+j+'"]');if(o)o.textContent='';}board[r][c]=sel;const cell=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');cell.textContent=sel;if(lv.sol.has(r+','+c)){ants+=10;document.getElementById('status').textContent='Correct!';check();}else document.getElementById('status').textContent='Wrong';ui();}
+function check(){const lv=levels[cur];let ok=0,p=0;const u=new Set();for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(board[r][c]){p++;u.add(board[r][c]);if(lv.sol.has(r+','+c))ok++;}if(p===5&&ok===5&&u.size===5){ants+=30;if(cur+1>=highest&&cur+1<levels.length)highest=cur+2;document.getElementById('wa').textContent=30;document.getElementById('win').classList.add('show');}}
+function reveal(){const lv=levels[cur];for(const k of lv.sol){const [r,c]=k.split(',').map(Number);if(!board[r][c]){const used=new Set(board.flat().filter(Boolean));sel=animals.find(a=>!used.has(a));if(sel)place(r,c);return;}}}
+function closeW(){document.getElementById('win').classList.remove('show');if(cur+1<levels.length)cur++;toMap();}
+ui();nodes();setTimeout(()=>move(1),200);
+</script>
+</body>
+</html>
