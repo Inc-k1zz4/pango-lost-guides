@@ -52,6 +52,8 @@ button{background:linear-gradient(145deg,#E07A5F,#C2410C);color:#fff;border:none
 .particle{position:absolute;pointer-events:none;z-index:30;font-size:1.1em;animation:part 0.9s ease-out forwards}
 @keyframes part{to{transform:translate(var(--dx),var(--dy)) scale(0.4);opacity:0}}
 .goal{font-weight:800;font-size:.95em;margin:4px 0;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.friend-anim{font-size:5em;animation:friendIn 1.2s ease-out}
+@keyframes friendIn{0%{transform:scale(0) rotate(-180deg);opacity:0}60%{transform:scale(1.3) rotate(10deg)}100%{transform:scale(1) rotate(0);opacity:1}}
 </style>
 </head>
 <body>
@@ -89,6 +91,7 @@ button{background:linear-gradient(145deg,#E07A5F,#C2410C);color:#fff;border:none
     </div>
   </div>
   <div id="slide" class="slide">
+    <div id="slideIcon" class="friend-anim" style="display:none"></div>
     <h2 id="slideTitle"></h2>
     <p id="slideText" style="margin:10px 0"></p>
     <button class="play" style="position:static;transform:none" onclick="closeSlide()">Continue</button>
@@ -102,6 +105,8 @@ button{background:linear-gradient(145deg,#E07A5F,#C2410C);color:#fff;border:none
 <script>
 document.addEventListener('dblclick', e => e.preventDefault(), {passive:false});
 document.addEventListener('gesturestart', e => e.preventDefault(), {passive:false});
+const animals=["🦁","🐘","🐆","🦏","🐃"];
+const animalNames=["Lion","Elephant","Leopard","Rhino","Buffalo"];
 const baseSols=[
   new Set(["0,0","1,3","2,1","3,4","4,2"]),
   new Set(["0,2","1,0","2,4","3,1","4,3"]),
@@ -246,20 +251,20 @@ function closeW(){
   document.getElementById('win').classList.remove('show');
   const finished=cur+1;
   if(finished===5){
+    document.getElementById('slideIcon').style.display='none';
     document.getElementById('slideTitle').textContent='Helping Hand!';
     document.getElementById('slideText').textContent='Extra Reveals for finding more ants.';
     document.getElementById('slide').classList.add('show');
     ants+=20;save();
-  } else if(finished===10 && guidesFound.length===0){
-    guidesFound.push('🦁');
-    document.getElementById('slideTitle').textContent='A Guide Appears!';
-    document.getElementById('slideText').textContent='A lion joins to help protect Pango while he searches for ants.';
-    document.getElementById('slide').classList.add('show');
-    save();
-  } else if(finished===100 && guidesFound.length<2){
-    guidesFound.push('🐘');
-    document.getElementById('slideTitle').textContent='Level 100 — Second Guide!';
-    document.getElementById('slideText').textContent='An elephant joins. Both guides now protect Pango.';
+  } else if(finished%25===0 && guidesFound.length<5){
+    const idx=guidesFound.length;
+    const emoji=animals[idx];
+    const name=animalNames[idx];
+    guidesFound.push(emoji);
+    document.getElementById('slideIcon').textContent=emoji;
+    document.getElementById('slideIcon').style.display='block';
+    document.getElementById('slideTitle').textContent='Level '+finished+' — '+name+' Joins!';
+    document.getElementById('slideText').textContent=name+' appears to help protect Pango on the search for ants.';
     document.getElementById('slide').classList.add('show');
     save();
   } else {
@@ -269,6 +274,7 @@ function closeW(){
 }
 function closeSlide(){
   document.getElementById('slide').classList.remove('show');
+  document.getElementById('slideIcon').style.display='none';
   if(cur+1<100)cur++;
   toMap();
 }
