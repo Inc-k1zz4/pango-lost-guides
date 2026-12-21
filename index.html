@@ -59,7 +59,7 @@ button{background:linear-gradient(145deg,#E07A5F,#C2410C);color:#fff;border:none
 .goal{font-weight:800;font-size:.95em;margin:2px 0;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.3)}
 .friend-anim{font-size:5em;animation:friendIn 1.2s ease-out}
 @keyframes friendIn{0%{transform:scale(0) rotate(-180deg);opacity:0}60%{transform:scale(1.3) rotate(10deg)}100%{transform:scale(1) rotate(0);opacity:1}}
-.candidate{opacity:0.7;filter:brightness(1.1)}
+.candidate{opacity:0.75}
 </style>
 </head>
 <body>
@@ -87,8 +87,8 @@ button{background:linear-gradient(145deg,#E07A5F,#C2410C);color:#fff;border:none
       <div>🐜 <span id="gants">0</span></div>
     </div>
     <div class="status-wrap">
-      <div id="status" style="font-weight:700;font-size:.85em">Double-tap to place · Work out the only combination</div>
-      <div class="goal" id="goal">Find 3 ants</div>
+      <div id="status" style="font-weight:700;font-size:.85em">Like Sudoku · One ant per colour · Rest are empty</div>
+      <div class="goal" id="goal">Deduce the only positions</div>
     </div>
     <div class="grid" id="grid"></div>
     <div class="bottom-controls"><button onclick="reveal()">Reveal</button><button onclick="enter()">Reset</button></div>
@@ -105,7 +105,7 @@ button{background:linear-gradient(145deg,#E07A5F,#C2410C);color:#fff;border:none
     <button class="play" style="position:static;transform:none" onclick="closeSlide()">Continue</button>
   </div>
   <div id="win">
-    <h2>Correct Combination!</h2>
+    <h2>Solved!</h2>
     <p style="margin:8px 0">+<span id="wa">0</span> ants</p>
     <button class="play" style="position:static;transform:none" onclick="closeW()">Continue</button>
   </div>
@@ -132,29 +132,29 @@ function antsNeeded(lv) {
 function makeLevel(nColours, seed) {
   const regions = Array.from({length:5}, () => Array(5).fill(0));
   const sol = [];
-  let used = Array.from({length:5}, () => Array(5).fill(false));
+  const usedRows = new Set();
+  const usedCols = new Set();
   for (let c = 0; c < nColours; c++) {
-    let r = (c * 3 + seed) % 5;
-    let col = (c * 2 + seed * 3) % 5;
+    let r = (c * 2 + seed) % 5;
+    let col = (c * 3 + seed * 2) % 5;
     let tries = 0;
-    while (used[r][col] && tries < 25) {
+    while ((usedRows.has(r) || usedCols.has(col)) && tries < 30) {
       r = (r + 1) % 5;
       col = (col + 1) % 5;
       tries++;
     }
     regions[r][col] = c;
-    used[r][col] = true;
+    usedRows.add(r);
+    usedCols.add(col);
     sol.push(r + ',' + col);
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < 5; k++) {
       const rr = Math.max(0, Math.min(4, r + ((k%3)-1)));
       const cc = Math.max(0, Math.min(4, col + ((k%2)*2-1)));
-      if (!used[rr][cc] && Math.random() > 0.4) regions[rr][cc] = c;
+      if (regions[rr][cc] === 0) regions[rr][cc] = c;
     }
   }
   for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-    if (regions[r][c] === 0 && !sol.some(s => s === r+','+c)) {
-      regions[r][c] = (r + c + seed) % nColours;
-    }
+    if (regions[r][c] === 0) regions[r][c] = (r + c + seed) % nColours;
   }
   return {regions, sol};
 }
@@ -163,12 +163,12 @@ const levelCache = {};
 function getLevel(lv) {
   if (!levelCache[lv]) {
     const n = coloursFor(lv);
-    levelCache[lv] = makeLevel(n, lv);
+    levelCache[lv] = makeLevel(n, lv + 7);
   }
   return levelCache[lv];
 }
 
-let ants=0, highest=1, cur=0, board, lastTap=0, foundThis=0, antCells=new Set(), candidates=new Set();
+let ants=0, highest=1, cur=0, board, lastTap=0, antCells=new Set(), candidates=new Set();
 let guidesFound=[];
 try{const s=localStorage.getItem('pango');if(s){const o=JSON.parse(s);ants=o.ants||0;highest=o.highest||1;guidesFound=o.guides||[];}}catch(e){}
 function save(){localStorage.setItem('pango',JSON.stringify({ants,highest,guides:guidesFound}));}
@@ -180,7 +180,7 @@ function ui(){
   document.getElementById('high').textContent=highest;
   const need=antsNeeded(cur);
   const cols=coloursFor(cur);
-  document.getElementById('goal').textContent='Place the only combination · '+need+' ants · '+cols+' colours';
+  document.getElementById('goal').textContent=need+' ants · one per colour · rest empty';
   const g1=document.getElementById('guide1');
   const g2=document.getElementById('guide2');
   if(guidesFound[0]){g1.textContent=guidesFound[0];g1.classList.add('show');}
@@ -194,9 +194,7 @@ function toMap(){document.getElementById('game').classList.remove('active');docu
 
 function enter(){
   document.getElementById('name').textContent='Level '+(cur+1);
-  board=Array.from({length:5},()=>Array(5).fill(null));
   candidates=new Set();
-  foundThis=0;
   const lvData = getLevel(cur);
   antCells = new Set(lvData.sol);
   document.getElementById('map').classList.remove('active');
@@ -264,7 +262,7 @@ function toggleCandidate(r,c){
     cell.textContent='🐜';
     cell.classList.add('candidate');
   }
-  document.getElementById('status').textContent='Candidates: '+candidates.size+' · Work out the only combination';
+  document.getElementById('status').textContent='Candidates: '+candidates.size+' / '+antCells.size+' · Deduce the only spots';
   checkSolution();
 }
 
@@ -275,17 +273,15 @@ function checkSolution(){
     if(!antCells.has(k)){match=false;break;}
   }
   if(match){
-    // Lock them in
     document.querySelectorAll('.cell.candidate').forEach(c=>c.classList.remove('candidate'));
-    ants+=antsNeeded(cur)*10 + 30;
-    foundThis=antsNeeded(cur);
-    document.getElementById('status').textContent='Correct combination!';
+    ants+=antsNeeded(cur)*10 + 40;
+    document.getElementById('status').textContent='Solved! Only one combination';
     document.querySelectorAll('.cell').forEach(cell=>{
       if(cell.textContent==='🐜')spawnAnts(cell);
     });
     document.getElementById('cornerPango').classList.add('celebrate');
     setTimeout(()=>document.getElementById('cornerPango').classList.remove('celebrate'),850);
-    document.getElementById('wa').textContent=30+antsNeeded(cur)*10;
+    document.getElementById('wa').textContent=40+antsNeeded(cur)*10;
     document.getElementById('win').classList.add('show');
     if(cur+1>=highest&&cur+1<100)highest=cur+2;
     ui();save();
