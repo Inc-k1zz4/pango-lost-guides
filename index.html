@@ -80,7 +80,7 @@ button{background:linear-gradient(145deg,#E07A5F,#C2410C);color:#fff;border:none
       <div id="name">Level 1</div>
       <div>🐜 <span id="gants">0</span></div>
     </div>
-    <div id="status" style="margin:4px;font-weight:700;text-align:center;font-size:.85em">Double-tap to place ant</div>
+    <div id="status" style="margin:4px;font-weight:700;text-align:center;font-size:.85em">Double-tap to place ant · One per colour</div>
     <div class="goal" id="goal">Find 3 ants</div>
     <div class="grid" id="grid"></div>
     <div><button onclick="reveal()">Reveal</button><button onclick="enter()">Reset</button></div>
@@ -107,61 +107,60 @@ document.addEventListener('dblclick', e => e.preventDefault(), {passive:false});
 document.addEventListener('gesturestart', e => e.preventDefault(), {passive:false});
 const animals=["🦁","🐘","🐆","🦏","🐃"];
 const animalNames=["Lion","Elephant","Leopard","Rhino","Buffalo"];
-const baseSols=[
-  new Set(["0,0","1,3","2,1","3,4","4,2"]),
-  new Set(["0,2","1,0","2,4","3,1","4,3"]),
-  new Set(["0,1","1,3","2,0","3,2","4,4"]),
-  new Set(["0,0","1,2","2,4","3,1","4,3"]),
-  new Set(["0,2","1,4","2,1","3,0","4,3"]),
-  new Set(["0,0","1,3","2,1","3,4","4,2"])
+
+// Proper levels: 5 colours, exactly one ant per colour (and per row/column)
+const levelsData = [
+  {regions:[[0,0,1,1,2],[0,1,1,2,2],[3,3,4,4,2],[3,4,4,4,2],[3,3,4,4,4]], sol:["0,0","1,2","2,4","3,1","4,3"]},
+  {regions:[[2,2,0,0,1],[2,0,0,1,1],[3,3,4,1,1],[3,4,4,4,1],[3,3,4,4,4]], sol:["0,2","1,0","2,3","3,1","4,4"]},
+  {regions:[[1,1,0,0,0],[1,2,2,0,3],[4,2,2,3,3],[4,4,4,3,3],[4,4,4,4,4]], sol:["0,1","1,3","2,0","3,2","4,4"]},
+  {regions:[[0,1,1,2,2],[0,0,1,2,2],[3,3,3,4,4],[3,3,4,4,4],[0,3,3,4,4]], sol:["0,0","1,2","2,4","3,1","4,3"]},
+  {regions:[[4,4,3,3,2],[4,3,3,2,2],[4,3,1,1,0],[4,1,1,0,0],[4,1,0,0,0]], sol:["0,2","1,4","2,1","3,0","4,3"]},
+  {regions:[[2,2,1,1,1],[2,4,1,1,1],[2,4,1,1,1],[3,3,3,3,3],[0,0,0,0,0]], sol:["0,0","1,3","2,1","3,4","4,2"]}
 ];
-const regions=[
-  [[2,2,1,1,1],[2,4,1,1,1],[2,4,1,1,1],[3,3,3,3,3],[0,0,0,0,0]],
-  [[0,0,1,1,1],[0,2,2,1,1],[3,2,2,2,1],[3,3,4,4,4],[3,3,4,4,4]],
-  [[1,1,0,0,0],[1,2,2,0,3],[4,2,2,3,3],[4,4,4,3,3],[4,4,4,4,4]],
-  [[0,1,1,2,2],[0,0,1,2,2],[3,3,3,4,4],[3,3,4,4,4],[0,3,3,4,4]],
-  [[4,4,3,3,2],[4,3,3,2,2],[4,3,1,1,0],[4,1,1,0,0],[4,1,0,0,0]],
-  [[2,2,0,0,1],[2,0,0,1,1],[3,3,4,1,1],[3,4,4,4,1],[3,3,4,4,4]]
-];
-function antsNeeded(lv){
-  if(lv<5)return 3;
-  if(lv<15)return 4;
-  if(lv<30)return 5;
-  if(lv<50)return 6;
-  if(lv<75)return 7;
-  return 8;
+
+function antsNeeded(lv) {
+  if (lv < 5) return 3;
+  if (lv < 15) return 4;
+  if (lv < 30) return 5;
+  if (lv < 50) return 5;
+  return 5;
 }
+
 let ants=0, highest=1, cur=0, board, lastTap=0, foundThis=0, antCells=new Set();
 let guidesFound=[];
 try{const s=localStorage.getItem('pango');if(s){const o=JSON.parse(s);ants=o.ants||0;highest=o.highest||1;guidesFound=o.guides||[];}}catch(e){}
 function save(){localStorage.setItem('pango',JSON.stringify({ants,highest,guides:guidesFound}));}
 const mapPango=document.getElementById('mapPango');
+
 function ui(){
   document.getElementById('ants').textContent=ants;
   document.getElementById('gants').textContent=ants;
   document.getElementById('high').textContent=highest;
   const need=antsNeeded(cur);
-  document.getElementById('goal').textContent='Find '+need+' ants ('+foundThis+'/'+need+')';
+  document.getElementById('goal').textContent='Find '+need+' ants ('+foundThis+'/'+need+') · One per colour';
   const g1=document.getElementById('guide1');
   const g2=document.getElementById('guide2');
   if(guidesFound[0]){g1.textContent=guidesFound[0];g1.classList.add('show');}
   if(guidesFound[1]){g2.textContent=guidesFound[1];g2.classList.add('show');}
 }
+
 function nodes(){document.querySelectorAll('.node').forEach(n=>{const lv=+n.dataset.lv;n.classList.toggle('unlocked',lv<=highest);n.classList.toggle('current',lv===cur+1);});}
 function move(lv){const n=document.querySelector('.node[data-lv="'+lv+'"]');if(!n)return;const mr=document.getElementById('map').getBoundingClientRect();const r=n.getBoundingClientRect();mapPango.style.left=(r.left-mr.left)+'px';mapPango.style.top=(r.top-mr.top-26)+'px';mapPango.classList.add('arrive');setTimeout(()=>mapPango.classList.remove('arrive'),600);}
 document.querySelectorAll('.node').forEach(n=>n.onclick=()=>{const lv=+n.dataset.lv;if(lv<=highest){cur=lv-1;nodes();move(lv);}});
 function toMap(){document.getElementById('game').classList.remove('active');document.getElementById('map').classList.add('active');nodes();move(cur+1);ui();}
+
 function enter(){
   document.getElementById('name').textContent='Level '+(cur+1);
   board=Array.from({length:5},()=>Array(5).fill(null));
   foundThis=0;
-  antCells=baseSols[cur%baseSols.length];
+  const lvData = levelsData[cur % levelsData.length];
+  antCells = new Set(lvData.sol);
   document.getElementById('map').classList.remove('active');
   document.getElementById('game').classList.add('active');
   ui();
   const g=document.getElementById('grid');
   g.innerHTML='';
-  const reg=regions[cur%regions.length];
+  const reg=lvData.regions;
   for(let r=0;r<5;r++)for(let c=0;c<5;c++){
     const cell=document.createElement('div');
     cell.className='cell r'+reg[r][c];
@@ -179,12 +178,14 @@ function enter(){
     g.appendChild(cell);
   }
 }
+
 function mark(r,c){
   const cell=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
   if(board[r][c])return;
   if(cell.textContent==='✕')cell.textContent='';
   else cell.textContent='✕';
 }
+
 function spawnAnts(cell){
   const grid=document.getElementById('grid');
   const rect=cell.getBoundingClientRect();
@@ -205,15 +206,17 @@ function spawnAnts(cell){
     setTimeout(()=>p.remove(),900);
   }
 }
+
 function place(r,c){
   if(board[r][c])return;
   const cell=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
-  cell.textContent='🐜';
-  board[r][c]='ant';
-  if(antCells.has(r+','+c)){
+  const key = r+','+c;
+  if(antCells.has(key)){
+    board[r][c]='ant';
+    cell.textContent='🐜';
     ants+=10;
     foundThis++;
-    document.getElementById('status').textContent='Ant placed! +10';
+    document.getElementById('status').textContent='Correct! One ant per colour';
     spawnAnts(cell);
     const pop=document.createElement('div');
     pop.className='ants-pop';
@@ -224,11 +227,12 @@ function place(r,c){
     setTimeout(()=>pop.remove(),1000);
     check();
   }else{
-    document.getElementById('status').textContent='Wrong spot';
-    setTimeout(()=>{if(board[r][c]==='ant' && !antCells.has(r+','+c)){cell.textContent='✕';board[r][c]=null;}},600);
+    document.getElementById('status').textContent='Wrong colour / spot';
+    cell.textContent='✕';
   }
   ui();save();
 }
+
 function check(){
   const need=antsNeeded(cur);
   if(foundThis>=need){
@@ -241,12 +245,14 @@ function check(){
     ui();save();
   }
 }
+
 function reveal(){
   for(const k of antCells){
     const [r,c]=k.split(',').map(Number);
     if(!board[r][c]){place(r,c);return;}
   }
 }
+
 function closeW(){
   document.getElementById('win').classList.remove('show');
   const finished=cur+1;
@@ -272,12 +278,14 @@ function closeW(){
     toMap();
   }
 }
+
 function closeSlide(){
   document.getElementById('slide').classList.remove('show');
   document.getElementById('slideIcon').style.display='none';
   if(cur+1<100)cur++;
   toMap();
 }
+
 ui();nodes();
 setTimeout(()=>move(1),250);
 </script>
