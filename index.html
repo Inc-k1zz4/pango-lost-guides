@@ -28,7 +28,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#0d0a08;color:#ff
 .play{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:linear-gradient(145deg,#F4A261,#E76F51);color:#fff;border:none;padding:15px 46px;font-size:1.25em;font-weight:800;border-radius:40px;box-shadow:0 6px 0 #C2410C,0 8px 16px rgba(0,0,0,.3);z-index:50;cursor:pointer}
 #game{background:linear-gradient(180deg,#7EC8E3,#F4A460 48%,#D2691E);display:flex;flex-direction:column;align-items:center;padding:8px;position:relative}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:min(90vw,330px);margin:10px 0;position:relative}
-.cell{aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.8em;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12),0 2px 4px rgba(0,0,0,.1);transition:transform .1s}
+.cell{aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.9em;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12),0 2px 4px rgba(0,0,0,.1);transition:transform .1s}
 .cell:active{transform:scale(.93)}
 .r0{background:#E07A5F}.r1{background:#81B29A}.r2{background:#F2CC8F}.r3{background:#3D405B}.r4{background:#F4A261}
 .corner-pango{position:absolute;bottom:8px;right:8px;width:74px;height:74px;z-index:40;pointer-events:none}
@@ -37,7 +37,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#0d0a08;color:#ff
 .corner-pango.celebrate img{animation:celebrate .85s}
 @keyframes celebrate{0%{transform:scale(1)}30%{transform:scale(1.4) rotate(-10deg)}70%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1)}}
 .guides{position:absolute;bottom:8px;left:8px;display:flex;gap:4px;z-index:40}
-.guide{width:54px;height:54px;font-size:2.3em;display:none;align-items:center;justify-content:center;animation:bob 1.6s infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}
+.guide{width:54px;height:54px;font-size:2.3em;display:none;align-items:center;justify-content:center;animation:bob 1.6s infinite}
 .guide.show{display:flex}
 button{background:#E07A5F;color:#fff;border:none;padding:7px 14px;border-radius:12px;font-weight:700;cursor:pointer;margin:2px;font-size:.9em}
 #win,#slide{position:absolute;inset:0;background:rgba(0,0,0,.72);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:100;padding:16px}
@@ -73,7 +73,7 @@ button{background:#E07A5F;color:#fff;border:none;padding:7px 14px;border-radius:
       <div id="name">Level 1</div>
       <div>🐜 <span id="gants">0</span></div>
     </div>
-    <div id="status" style="margin:4px;font-weight:700;text-align:center;font-size:.85em">Double-tap to place ant</div>
+    <div id="status" style="margin:4px;font-weight:700;text-align:center;font-size:.85em">Double-tap cells to find ants</div>
     <div class="goal" id="goal">Find 3 ants</div>
     <div class="grid" id="grid"></div>
     <div><button onclick="reveal()">Reveal</button><button onclick="enter()">Reset</button></div>
@@ -95,16 +95,22 @@ button{background:#E07A5F;color:#fff;border:none;padding:7px 14px;border-radius:
   </div>
 </div>
 <script>
-const animals=["🦁","🐘","🐆","🦏","🐃"];
-const baseLevels=[
-  {name:"Watering Hole",regions:[[2,2,1,1,1],[2,4,1,1,1],[2,4,1,1,1],[3,3,3,3,3],[0,0,0,0,0]],sol:new Set(["0,0","1,3","2,1","3,4","4,2"])},
-  {name:"Rocky Ridge",regions:[[0,0,1,1,1],[0,2,2,1,1],[3,2,2,2,1],[3,3,4,4,4],[3,3,4,4,4]],sol:new Set(["0,2","1,0","2,4","3,1","4,3"])},
-  {name:"Acacia Grove",regions:[[1,1,0,0,0],[1,2,2,0,3],[4,2,2,3,3],[4,4,4,3,3],[4,4,4,4,4]],sol:new Set(["0,1","1,3","2,0","3,2","4,4"])},
-  {name:"Sunset Cliffs",regions:[[0,1,1,2,2],[0,0,1,2,2],[3,3,3,4,4],[3,3,4,4,4],[0,3,3,4,4]],sol:new Set(["0,0","1,2","2,4","3,1","4,3"])},
-  {name:"Helping Hand",regions:[[4,4,3,3,2],[4,3,3,2,2],[4,3,1,1,0],[4,1,1,0,0],[4,1,0,0,0]],sol:new Set(["0,2","1,4","2,1","3,0","4,3"])},
-  {name:"Hidden Oasis",regions:[[2,2,0,0,1],[2,0,0,1,1],[3,3,4,1,1],[3,4,4,4,1],[3,3,4,4,4]],sol:new Set(["0,0","1,3","2,1","3,4","4,2"])}
+const baseSols=[
+  new Set(["0,0","1,3","2,1","3,4","4,2"]),
+  new Set(["0,2","1,0","2,4","3,1","4,3"]),
+  new Set(["0,1","1,3","2,0","3,2","4,4"]),
+  new Set(["0,0","1,2","2,4","3,1","4,3"]),
+  new Set(["0,2","1,4","2,1","3,0","4,3"]),
+  new Set(["0,0","1,3","2,1","3,4","4,2"])
 ];
-const levels=Array.from({length:100},(_,i)=>baseLevels[i%baseLevels.length]);
+const regions=[
+  [[2,2,1,1,1],[2,4,1,1,1],[2,4,1,1,1],[3,3,3,3,3],[0,0,0,0,0]],
+  [[0,0,1,1,1],[0,2,2,1,1],[3,2,2,2,1],[3,3,4,4,4],[3,3,4,4,4]],
+  [[1,1,0,0,0],[1,2,2,0,3],[4,2,2,3,3],[4,4,4,3,3],[4,4,4,4,4]],
+  [[0,1,1,2,2],[0,0,1,2,2],[3,3,3,4,4],[3,3,4,4,4],[0,3,3,4,4]],
+  [[4,4,3,3,2],[4,3,3,2,2],[4,3,1,1,0],[4,1,1,0,0],[4,1,0,0,0]],
+  [[2,2,0,0,1],[2,0,0,1,1],[3,3,4,1,1],[3,4,4,4,1],[3,3,4,4,4]]
+];
 function antsNeeded(lv){
   if(lv<5)return 3;
   if(lv<15)return 4;
@@ -113,7 +119,7 @@ function antsNeeded(lv){
   if(lv<75)return 7;
   return 8;
 }
-let ants=0, highest=1, cur=0, board, lastTap=0, foundThis=0;
+let ants=0, highest=1, cur=0, board, lastTap=0, foundThis=0, antCells=new Set();
 let guidesFound=[];
 try{const s=localStorage.getItem('pango');if(s){const o=JSON.parse(s);ants=o.ants||0;highest=o.highest||1;guidesFound=o.guides||[];}}catch(e){}
 function save(){localStorage.setItem('pango',JSON.stringify({ants,highest,guides:guidesFound}));}
@@ -134,18 +140,19 @@ function move(lv){const n=document.querySelector('.node[data-lv="'+lv+'"]');if(!
 document.querySelectorAll('.node').forEach(n=>n.onclick=()=>{const lv=+n.dataset.lv;if(lv<=highest){cur=lv-1;nodes();move(lv);}});
 function toMap(){document.getElementById('game').classList.remove('active');document.getElementById('map').classList.add('active');nodes();move(cur+1);ui();}
 function enter(){
-  document.getElementById('name').textContent=levels[cur].name+' (Lv '+(cur+1)+')';
+  document.getElementById('name').textContent='Level '+(cur+1);
   board=Array.from({length:5},()=>Array(5).fill(null));
   foundThis=0;
+  antCells=baseSols[cur%baseSols.length];
   document.getElementById('map').classList.remove('active');
   document.getElementById('game').classList.add('active');
   ui();
   const g=document.getElementById('grid');
   g.innerHTML='';
-  const lv=levels[cur];
+  const reg=regions[cur%regions.length];
   for(let r=0;r<5;r++)for(let c=0;c<5;c++){
     const cell=document.createElement('div');
-    cell.className='cell r'+lv.regions[r][c];
+    cell.className='cell r'+reg[r][c];
     cell.dataset.r=r;cell.dataset.c=c;
     cell.onpointerdown=e=>{
       e.preventDefault();
@@ -162,8 +169,8 @@ function enter(){
 }
 function mark(r,c){
   const cell=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
-  if(board[r][c]){board[r][c]=null;cell.textContent='';}
-  else if(cell.textContent==='✕')cell.textContent='';
+  if(board[r][c])return;
+  if(cell.textContent==='✕')cell.textContent='';
   else cell.textContent='✕';
 }
 function spawnAnts(cell){
@@ -187,10 +194,9 @@ function spawnAnts(cell){
   }
 }
 function place(r,c){
-  const lv=levels[cur];
-  const cell=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
   if(board[r][c])return;
-  if(lv.sol.has(r+','+c)){
+  const cell=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
+  if(antCells.has(r+','+c)){
     board[r][c]='ant';
     cell.textContent='🐜';
     ants+=10;
@@ -215,7 +221,7 @@ function check(){
   const need=antsNeeded(cur);
   if(foundThis>=need){
     ants+=30;
-    if(cur+1>=highest&&cur+1<levels.length)highest=cur+2;
+    if(cur+1>=highest&&cur+1<100)highest=cur+2;
     document.getElementById('cornerPango').classList.add('celebrate');
     setTimeout(()=>document.getElementById('cornerPango').classList.remove('celebrate'),850);
     document.getElementById('wa').textContent=30;
@@ -224,8 +230,7 @@ function check(){
   }
 }
 function reveal(){
-  const lv=levels[cur];
-  for(const k of lv.sol){
+  for(const k of antCells){
     const [r,c]=k.split(',').map(Number);
     if(!board[r][c]){place(r,c);return;}
   }
@@ -239,28 +244,25 @@ function closeW(){
     document.getElementById('slide').classList.add('show');
     ants+=20;save();
   } else if(finished===10 && guidesFound.length===0){
-    const g=animals[Math.floor(Math.random()*animals.length)];
-    guidesFound.push(g);
-    document.getElementById('slideTitle').textContent='First Guide Found!';
-    document.getElementById('slideText').textContent=g+' appears. Pangolins have two guides that protect them.';
+    guidesFound.push('🦁');
+    document.getElementById('slideTitle').textContent='A Guide Appears!';
+    document.getElementById('slideText').textContent='A lion joins to help protect Pango while he searches for ants.';
     document.getElementById('slide').classList.add('show');
     save();
   } else if(finished===100 && guidesFound.length<2){
-    const remaining=animals.filter(a=>!guidesFound.includes(a));
-    const g=remaining[Math.floor(Math.random()*remaining.length)]||animals[0];
-    guidesFound.push(g);
+    guidesFound.push('🐘');
     document.getElementById('slideTitle').textContent='Level 100 — Second Guide!';
-    document.getElementById('slideText').textContent=g+' joins. Both protective guides are now with Pango.';
+    document.getElementById('slideText').textContent='An elephant joins. Both guides now protect Pango.';
     document.getElementById('slide').classList.add('show');
     save();
   } else {
-    if(cur+1<levels.length)cur++;
+    if(cur+1<100)cur++;
     toMap();
   }
 }
 function closeSlide(){
   document.getElementById('slide').classList.remove('show');
-  if(cur+1<levels.length)cur++;
+  if(cur+1<100)cur++;
   toMap();
 }
 ui();nodes();
