@@ -1,0 +1,162 @@
+#mapScreen {
+  background: #e39a4a;
+}
+
+.plx,
+#trailCanvas,
+#hillsLayer,
+.map-pango {
+  position: absolute;
+  inset: 0;
+}
+
+.plx img,
+#trailCanvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.plx {
+  transform-origin: 50% 70%;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.plx.far {
+  z-index: 1;
+}
+.plx.mid {
+  z-index: 2;
+}
+#trailCanvas {
+  z-index: 3;
+  pointer-events: none;
+  transform-origin: 50% 80%;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#hillsLayer {
+  z-index: 7;
+}
+.map-pango {
+  z-index: 8;
+  width: 148px;
+  height: 148px;
+  inset: auto;
+  pointer-events: none;
+  will-change: transform, left, top;
+}
+.map-pango img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 8px rgba(50, 24, 8, 0.28));
+}
+.plx.near {
+  z-index: 6;
+}
+
+.hill {
+  position: absolute;
+  width: 118px;
+  height: 118px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  will-change: transform;
+}
+
+.hill img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 6px rgba(50, 24, 8, 0.3));
+}
+
+.hill.upcoming {
+  filter: saturate(0.86) brightness(0.96);
+}
+
+.hill-label {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  min-width: 28px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe7a0, #e09a2f);
+  border: 2px solid #8a4b12;
+  color: #5a2e0c;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #8a4b12;
+}
+
+.hud {
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: linear-gradient(rgba(42, 22, 12, 0.28), transparent);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff8ea;
+  text-shadow: 0 2px 6px rgba(40, 18, 6, 0.45);
+}
+
+.brand img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.brand small {
+  display: block;
+  opacity: 0.9;
+}
+
+.hud-pills {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.map-nav {
+  position: absolute;
+  z-index: 10;
+  left: 10px;
+  right: 10px;
+  bottom: 14px;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .brand strong {
+    font-size: 0.92rem;
+  }
+  .hill {
+    width: 96px;
+    height: 96px;
+  }
+  .map-pango {
+    width: 120px;
+    height: 120px;
+  }
+}

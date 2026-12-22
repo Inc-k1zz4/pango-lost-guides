@@ -1,0 +1,133 @@
+@font-face {
+  font-family: "Nunito";
+  src: url("../assets/fonts/Nunito.ttf") format("truetype");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+:root {
+  --ochre: #d4893a;
+  --terracotta: #c45c3e;
+  --gold: #f0c14d;
+  --acacia: #6f8f3e;
+  --sand: #f3e0c0;
+  --umber: #5a3420;
+  --cream: #fff6e8;
+  --ink: #3b2214;
+  --shadow: rgba(58, 28, 10, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: #2a160c;
+  color: var(--ink);
+  font-family: "Nunito", "Trebuchet MS", sans-serif;
+  overflow: hidden;
+}
+
+button,
+img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+#app,
+.screen {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+}
+
+.screen {
+  display: none;
+  overflow: hidden;
+}
+
+.screen.active {
+  display: block;
+}
+
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#f0b15a, #c45c3e);
+  color: white;
+  text-align: center;
+  transition: opacity 0.35s ease;
+}
+
+.boot.hide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.boot img {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+}
+
+.btn {
+  appearance: none;
+  border: 2px solid #8a4b12;
+  border-radius: 18px;
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 800;
+  color: #5a2e0c;
+  background: linear-gradient(#ffe7a0, #e8a63a 58%, #c4741c);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 5px 0 #8a4b12,
+    0 10px 16px var(--shadow);
+  cursor: pointer;
+}
+
+.btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    0 3px 0 #8a4b12;
+}
+
+.btn.play {
+  min-width: 160px;
+  font-size: 1.05rem;
+}
+
+.btn.ghost {
+  background: linear-gradient(#fff6e4, #f0d2a0);
+}
+
+.btn.small {
+  padding: 8px 12px;
+  font-size: 0.9rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(#fff8ea, #f0d3a2);
+  border: 2px solid #c4893a;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 10px var(--shadow);
+  font-weight: 800;
+}
+
+.pill img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}

@@ -1,0 +1,98 @@
+import { GUIDES } from "../config.js";
+import { findSolution } from "../puzzle/solver.js";
+import { autoMarkAroundAnts } from "../puzzle/board.js";
+
+export function renderGuides(state) {
+  const roster = document.getElementById("guideRoster");
+  roster.innerHTML = "";
+  for (const guide of GUIDES) {
+    const unlocked = state.unlockedGuides.includes(guide.id);
+    const card = document.createElement("article");
+    card.className = `guide-card ${unlocked ? "unlocked" : "locked"}`;
+    card.innerHTML = `
+      <img src="./assets/guides/${guide.id}.png" alt="${guide.name}">
+      <div>
+        <h3>${guide.name}</h3>
+        <p>${guide.title}</p>
+        <small>${unlocked ? guide.ability + " · " + guide.blurb : `Unlocks at level ${guide.unlockAt}`}</small>
+      </div>
+    `;
+    roster.appendChild(card);
+  }
+}
+
+export function renderGuideBar(state, onUse) {
+  const bar = document.getElementById("guideBar");
+  bar.innerHTML = "";
+  for (const guide of GUIDES) {
+    const unlocked = state.unlockedGuides.includes(guide.id);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `guide-btn ${unlocked ? "" : "locked"}`;
+    btn.disabled = !unlocked;
+    btn.title = unlocked ? `${guide.name}: ${guide.ability}` : `${guide.name} locked`;
+    btn.innerHTML = `<img src="./assets/guides/${guide.id}.png" alt="${guide.name}"><span>${guide.name}</span>`;
+    btn.addEventListener("click", () => onUse(guide.id));
+    bar.appendChild(btn);
+  }
+}
+
+export function useGuideAbility(id, ctx) {
+  const { level, board, state } = ctx;
+  if (!state.unlockedGuides.includes(id)) return { ok: false, message: "Guide still lost." };
+  const solution = findSolution(level.regions);
+
+  if (id === "lion") {
+    for (let r = 0; r < level.size; r += 1) {
+      if (board[r][solution[r]] !== "ant") {
+        board[r][solution[r]] = "ant";
+        return { ok: true, message: "Lion's roar reveals a true ant!" };
+      }
+    }
+    return { ok: false, message: "Every true ant is already found." };
+  }
+
+  if (id === "leopard") {
+    let marked = 0;
+    for (let r = 0; r < level.size && marked < 3; r += 1) {
+      for (let c = 0; c < level.size && marked < 3; c += 1) {
+        if (c !== solution[r] && board[r][c] === "empty") {
+          board[r][c] = "x";
+          marked += 1;
+        }
+      }
+    }
+    return { ok: true, message: `Leopard marked ${marked} false trails.` };
+  }
+
+  if (id === "elephant") {
+    const missing = new Set();
+    for (let r = 0; r < level.size; r += 1) {
+      const region = level.regions[r][solution[r]];
+      const hasAnt = board.some((row, rr) =>
+        row.some((cell, cc) => cell === "ant" && level.regions[rr][cc] === region),
+      );
+      if (!hasAnt) {
+        for (let rr = 0; rr < level.size; rr += 1) {
+          for (let cc = 0; cc < level.size; cc += 1) {
+            if (level.regions[rr][cc] === region) missing.add(`${rr},${cc}`);
+          }
+        }
+      }
+    }
+    return { ok: true, message: "Elephant remembers the empty territories.", highlights: missing };
+  }
+
+  if (id === "rhino") {
+    ctx.shield = true;
+    return { ok: true, message: "Rhino raises a charge shield." };
+  }
+
+  if (id === "buffalo") {
+    ctx.buffaloBonus = true;
+    autoMarkAroundAnts(board);
+    return { ok: true, message: "Buffalo herds a bonus and sweeps nearby dust." };
+  }
+
+  return { ok: false, message: "No ability." };
+}
