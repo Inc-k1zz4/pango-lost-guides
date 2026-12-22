@@ -1,0 +1,21 @@
+name: decode-binaries-test
+on:
+  push:
+    branches: [binary-upload-test]
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p decoded
+          base64 -d test-favicon-b64.png > decoded/favicon.png
+          ls -l decoded
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add decoded
+          git commit -m "Decode binary test" || exit 0
+          git push
