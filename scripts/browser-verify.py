@@ -667,7 +667,7 @@ def run_boosts(browser, base: str, width: int, height: int, tag: str, shots: boo
     page.click("#playBtn")
     page.wait_for_selector("#puzzleScreen.active")
     magnet = boost_counts(page)
-    assert_true(f"{tag} boosts: Ant Magnet badge shows bonus ants", "Magnet ×1" in magnet["magnetHud"] and "+4" in magnet["magnetHud"], str(magnet))
+    assert_true(f"{tag} boosts: Ant Magnet badge shows owned level", "Magnet ×1" in magnet["magnetHud"], str(magnet))
     page.evaluate("() => window.__PANGO__.solveForTest()")
     page.wait_for_selector("#winModal.show", timeout=5000)
     reward = page.evaluate(
@@ -681,6 +681,139 @@ def run_boosts(browser, base: str, width: int, height: int, tag: str, shots: boo
     assert_true(f"{tag} boosts: Ant Magnet bonus is added to collected ants", reward["ants"] == 36, str(reward))
     assert_true(f"{tag} boosts: no page errors", not errors, " | ".join(errors))
     assert_true(f"{tag} boosts: no failed requests", not failed, " | ".join(failed))
+    page.close()
+
+
+LAYOUT_METRICS = """() => {
+  const rect = (id) => {
+    const el = document.getElementById(id);
+    const r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, w: r.width, h: r.height };
+  };
+  const rules = document.querySelector('.rules').getBoundingClientRect();
+  const reset = document.getElementById('resetBtn');
+  const ants = document.getElementById('puzzleAnts');
+  const header = document.querySelector('.puzzle-top').getBoundingClientRect();
+  const resetBox = reset.getBoundingClientRect();
+  const antsBox = ants.getBoundingClientRect();
+  return {
+    board: rect('grid'),
+    boost: rect('boostBar'),
+    guides: rect('guideBar'),
+    rules: { top: rules.top, bottom: rules.bottom },
+    header: { top: header.top, bottom: header.bottom, left: header.left, right: header.right },
+    reset: { top: resetBox.top, bottom: resetBox.bottom, left: resetBox.left, right: resetBox.right },
+    ants: { top: antsBox.top, bottom: antsBox.bottom, left: antsBox.left, right: antsBox.right },
+    resetInHeader: Boolean(reset.closest('.puzzle-top')),
+    boosts: [...document.querySelectorAll('#boostBar .boost-btn')].map((btn) => ({
+      id: btn.id,
+      empty: btn.classList.contains('empty'),
+      count: btn.querySelector('.boost-count')?.textContent || '',
+    })),
+    cells: [...document.querySelectorAll('#grid .cell')].map((cell) => {
+      const r = cell.getBoundingClientRect();
+      return { w: r.width, h: r.height };
+    }),
+    viewport: { w: window.innerWidth, h: window.innerHeight },
+  };
+}"""
+
+
+def assert_puzzle_layout(page, label: str, expected_cells: int) -> None:
+    page.wait_for_timeout(80)
+    metrics = page.evaluate(LAYOUT_METRICS)
+    assert_true(
+        f"{label}: board stays above the boost bar",
+        metrics["board"]["bottom"] <= metrics["boost"]["top"] - 4,
+        str(metrics),
+    )
+    assert_true(
+        f"{label}: boost bar stays above the guide bar",
+        metrics["boost"]["bottom"] <= metrics["guides"]["top"],
+        str(metrics),
+    )
+    assert_true(
+        f"{label}: board stays below the rule pills",
+        metrics["rules"]["bottom"] <= metrics["board"]["top"] - 2,
+        str(metrics),
+    )
+    assert_true(f"{label}: Reset sits in the top header", metrics["resetInHeader"] is True, str(metrics))
+    assert_true(
+        f"{label}: Reset sits next to the ants counter",
+        metrics["reset"]["right"] <= metrics["ants"]["left"] + 1
+        and abs(((metrics["reset"]["top"] + metrics["reset"]["bottom"]) / 2) - ((metrics["ants"]["top"] + metrics["ants"]["bottom"]) / 2)) <= 8
+        and metrics["reset"]["bottom"] <= metrics["header"]["bottom"] + 1,
+        str(metrics),
+    )
+    assert_true(f"{label}: expected cell count", len(metrics["cells"]) == expected_cells, str(len(metrics["cells"])))
+    for i, cell in enumerate(metrics["cells"]):
+        assert_true(f"{label}: cell {i} stays square", abs(cell["w"] - cell["h"]) <= 1.0, str(cell))
+    assert_true(
+        f"{label}: board stays inside the viewport",
+        metrics["board"]["top"] >= 0 and metrics["board"]["bottom"] <= metrics["viewport"]["h"] + 0.5,
+        str(metrics["board"]),
+    )
+
+
+def run_layout(browser, base: str, width: int, height: int, tag: str, shots: bool) -> None:
+    page = browser.new_page(viewport={"width": width, "height": height})
+    errors: list[str] = []
+    failed: list[str] = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.on("requestfailed", lambda req: failed.append(f"{req.url} {req.failure}"))
+    page.goto(base, wait_until="networkidle")
+    page.evaluate(
+        """() => {
+          localStorage.setItem('pango-lost-guides-v1', JSON.stringify({
+            ants: 350,
+            highestWon: 99,
+            currentLevel: 15,
+            xp: 200,
+            inventory: { hint: 1, shield: 0, autox: 0 },
+            upgrades: { magnet: 0 },
+            gear: ['hat'],
+            guidesUsed: {},
+            seenIntro: true,
+            unlockedGuides: [],
+          }));
+        }"""
+    )
+    page.reload(wait_until="networkidle")
+    page.wait_for_function("() => window.__PANGO__ && window.__PANGO__.ready")
+
+    levels = [(1, 16), (15, 25), (29, 36), (49, 49), (69, 64), (87, 81)]
+    for level, cells in levels:
+        page.evaluate("(level) => window.__PANGO__.startLevel(level)", level)
+        page.wait_for_selector("#puzzleScreen.active")
+        assert_puzzle_layout(page, f"{tag} layout L{level}", cells)
+        if level == 15:
+            dimmed = page.evaluate(LAYOUT_METRICS)
+            by_id = {btn["id"]: btn for btn in dimmed["boosts"]}
+            assert_true(f"{tag} layout: Scale Shield 0 is dimmed", by_id["shieldBtn"]["empty"] is True, str(by_id))
+            assert_true(f"{tag} layout: Dust Sweep 0 is dimmed", by_id["sweepBtn"]["empty"] is True, str(by_id))
+            assert_true(f"{tag} layout: owned Scent Hint stays bright", by_id["hintBtn"]["empty"] is False, str(by_id))
+            if shots and width == 390 and height == 660:
+                page.screenshot(path=str(ARTIFACTS / "pango_puzzle_reset_header_390x660.png"), full_page=True)
+
+    page.evaluate(
+        """() => {
+          const save = JSON.parse(localStorage.getItem('pango-lost-guides-v1'));
+          save.inventory = { hint: 0, shield: 0, autox: 0 };
+          localStorage.setItem('pango-lost-guides-v1', JSON.stringify(save));
+        }"""
+    )
+    page.reload(wait_until="networkidle")
+    page.wait_for_function("() => window.__PANGO__ && window.__PANGO__.ready")
+    page.evaluate("() => window.__PANGO__.startLevel(15)")
+    page.wait_for_selector("#puzzleScreen.active")
+    zero = page.evaluate(LAYOUT_METRICS)
+    by_id = {btn["id"]: btn for btn in zero["boosts"]}
+    for boost_id in ("hintBtn", "shieldBtn", "sweepBtn"):
+        assert_true(f"{tag} layout: {boost_id} dims at 0 owned", by_id[boost_id]["empty"] is True, str(by_id))
+    assert_puzzle_layout(page, f"{tag} layout zero boosts", 25)
+    assert_true(f"{tag} layout: no page errors", not errors, " | ".join(errors))
+    assert_true(f"{tag} layout: no failed requests", not failed, " | ".join(failed))
     page.close()
 
 
@@ -701,6 +834,11 @@ def main() -> None:
         run_level25(browser, base, 1280, 800, "desktop", shots=False)
         run_boosts(browser, base, 390, 844, "mobile", shots=True)
         run_boosts(browser, base, 1280, 800, "desktop", shots=False)
+        run_layout(browser, base, 390, 640, "390x640", shots=False)
+        run_layout(browser, base, 390, 660, "390x660", shots=True)
+        run_layout(browser, base, 390, 700, "390x700", shots=False)
+        run_layout(browser, base, 390, 844, "390x844", shots=False)
+        run_layout(browser, base, 1280, 800, "1280x800", shots=False)
         browser.close()
 
     httpd.shutdown()

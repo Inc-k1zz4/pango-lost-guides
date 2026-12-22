@@ -88,16 +88,16 @@ function renderBoostBar() {
   document.getElementById("puzzleMagnetCount").textContent = `×${magnetLevel}`;
 
   hintBtn.classList.toggle("empty", hintCount <= 0);
-  shieldBtn.classList.toggle("empty", shieldCount <= 0 && !puzzleShield);
+  shieldBtn.classList.toggle("empty", shieldCount <= 0);
   shieldBtn.classList.toggle("active", puzzleShield);
-  sweepBtn.classList.toggle("empty", sweepCount <= 0 && !freeSweepReady);
+  sweepBtn.classList.toggle("empty", sweepCount <= 0);
   magnetBtn.classList.toggle("empty", magnetLevel <= 0);
   magnetBtn.classList.toggle("active", magnetLevel > 0);
 
   const shieldStatus = document.getElementById("shieldStatus");
   shieldStatus.hidden = !puzzleShield;
   const magnetStatus = document.getElementById("magnetStatus");
-  magnetStatus.textContent = magnetLevel > 0 ? `Magnet ×${magnetLevel} · +${magnetBonus()} ants` : "Magnet ×0";
+  magnetStatus.textContent = magnetLevel > 0 ? `Magnet ×${magnetLevel}` : "Magnet ×0";
   magnetStatus.classList.toggle("dim", magnetLevel <= 0);
 }
 
@@ -175,14 +175,31 @@ function startLevel(levelId) {
   document.getElementById("puzzleTitle").textContent = `Level ${levelId} · ${activeLevel.size}×${activeLevel.size}`;
   renderBoostBar();
   renderGuideBar(state, onGuide);
-  paintPuzzle();
   showScreen("puzzle");
+  paintPuzzle();
+  requestAnimationFrame(fitBoard);
   els.status.textContent = "Slide for ✕ · Double-tap for an ant";
+}
+
+function fitBoard() {
+  const wrap = document.querySelector(".grid-wrap");
+  const grid = document.getElementById("grid");
+  if (!wrap || !grid || !els.puzzle.classList.contains("active")) return;
+  const style = getComputedStyle(wrap);
+  const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+  const availW = Math.max(0, wrap.clientWidth - padX);
+  const availH = Math.max(0, wrap.clientHeight - padY);
+  const size = Math.floor(Math.min(availW, availH, 460));
+  if (size < 80) return;
+  grid.style.width = `${size}px`;
+  grid.style.height = `${size}px`;
 }
 
 function paintPuzzle() {
   renderGrid(els.grid, activeLevel.regions, board, highlights);
   updateRuleChips(evaluateRules(activeLevel.regions, board));
+  fitBoard();
 }
 
 function maybeWin() {
@@ -531,6 +548,7 @@ async function boot() {
   exposeDebug();
   window.addEventListener("resize", () => {
     if (els.map.classList.contains("active")) refreshMap();
+    if (els.puzzle.classList.contains("active")) fitBoard();
   });
   if (!state.seenIntro) document.getElementById("introModal").classList.add("show");
   document.getElementById("boot").classList.add("hide");

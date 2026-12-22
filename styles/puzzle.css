@@ -4,7 +4,9 @@
     linear-gradient(#f3c57a, #d4893a 40%, #b86a32);
   display: none;
   flex-direction: column;
-  padding: 10px 12px 14px;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 8px 10px 10px;
 }
 
 #puzzleScreen.active {
@@ -12,10 +14,32 @@
 }
 
 .puzzle-top {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.puzzle-title-block {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.puzzle-title-block strong,
+.puzzle-title-block small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.puzzle-title-block .magnet-pill {
+  margin-top: 1px;
 }
 
 .puzzle-hud-pills {
@@ -23,7 +47,17 @@
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+#resetBtn {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 3px 0 #8a4b12;
 }
 
 .shield-pill {
@@ -45,16 +79,16 @@
 }
 
 .puzzle-top small {
-  display: block;
   color: #5a3420;
-  max-width: 220px;
+  font-size: 0.74rem;
 }
 
 .rules {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  margin: 10px 0;
+  margin: 8px 0 0;
+  flex: 0 0 auto;
 }
 
 .rule {
@@ -74,16 +108,20 @@
 }
 
 .grid-wrap {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
   place-items: center;
-  min-height: 0;
+  padding: 8px 0;
+  container-type: size;
 }
 
 .grid {
   --n: 4;
-  width: min(92vw, 460px);
-  height: min(92vw, 460px);
+  width: min(100cqw, 100cqh, 460px);
+  height: min(100cqw, 100cqh, 460px);
+  max-width: 100%;
+  max-height: 100%;
   aspect-ratio: 1 / 1;
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
@@ -268,7 +306,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 0;
   flex: 0 0 auto;
 }
 
@@ -320,19 +358,23 @@
   background: linear-gradient(#f3d7a4, #d4893a);
 }
 
-.puzzle-tools {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-
 @media (max-width: 420px) {
+  .puzzle-top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+  }
   .boost-btn .boost-name {
     font-size: 0.62rem;
   }
-  .puzzle-top small {
-    max-width: 140px;
+  .magnet-pill {
+    font-size: 0.7rem;
+    padding: 4px 8px;
+  }
+  .puzzle-top .btn.ghost {
+    padding: 7px 10px;
+  }
+  #resetBtn {
+    margin-top: 2px;
   }
 }
 
@@ -340,8 +382,9 @@
   display: flex;
   justify-content: center;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 6px;
   overflow-x: auto;
+  flex: 0 0 auto;
 }
 
 .guide-btn {
@@ -371,4 +414,32 @@
 .guide-btn.locked {
   opacity: 0.38;
   filter: grayscale(0.7);
+}
+
+@media (max-height: 720px) {
+  #puzzleScreen {
+    padding: 6px 10px 8px;
+  }
+  .rules {
+    margin-top: 6px;
+    gap: 4px;
+  }
+  .rule {
+    padding: 5px 6px;
+    font-size: 0.74rem;
+  }
+  .boost-btn {
+    min-height: 42px;
+    padding: 4px 3px 6px;
+  }
+  .guide-bar {
+    margin-top: 4px;
+  }
+  .guide-btn {
+    width: 58px;
+  }
+  .guide-btn img {
+    width: 46px;
+    height: 46px;
+  }
 }

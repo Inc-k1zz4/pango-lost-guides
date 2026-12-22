@@ -61,13 +61,14 @@
       <section id="puzzleScreen" class="screen">
         <header class="puzzle-top">
           <button class="btn ghost" id="backBtn">Map</button>
-          <div>
+          <div class="puzzle-title-block">
             <strong id="puzzleTitle">Level 1</strong>
             <small id="statusLine">Slide for ✕ · Double-tap for an ant</small>
+            <div class="pill magnet-pill" id="magnetStatus">Magnet ×0</div>
           </div>
           <div class="puzzle-hud-pills">
             <div class="pill shield-pill" id="shieldStatus" hidden>Shield Active</div>
-            <div class="pill magnet-pill" id="magnetStatus">Magnet ×0</div>
+            <button class="btn small" id="resetBtn" type="button">Reset</button>
             <div class="pill" id="puzzleAnts"><img src="./assets/ants/ant.png" alt="" /> <span data-ants>0</span></div>
           </div>
         </header>
@@ -100,9 +101,6 @@
             <span class="boost-name">Ant Magnet</span>
             <span class="boost-count" id="puzzleMagnetCount">×0</span>
           </button>
-        </div>
-        <div class="puzzle-tools">
-          <button class="btn small" id="resetBtn">Reset</button>
         </div>
         <div id="guideBar" class="guide-bar"></div>
       </section>
