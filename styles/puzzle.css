@@ -6,7 +6,11 @@
   flex-direction: column;
   height: 100dvh;
   overflow: hidden;
-  padding: 8px 10px 10px;
+  padding:
+    calc(8px + env(safe-area-inset-top, 0px))
+    calc(10px + env(safe-area-inset-right, 0px))
+    calc(10px + env(safe-area-inset-bottom, 0px))
+    calc(10px + env(safe-area-inset-left, 0px));
 }
 
 #puzzleScreen.active {
@@ -418,7 +422,11 @@
 
 @media (max-height: 720px) {
   #puzzleScreen {
-    padding: 6px 10px 8px;
+    padding:
+      calc(6px + env(safe-area-inset-top, 0px))
+      calc(10px + env(safe-area-inset-right, 0px))
+      calc(8px + env(safe-area-inset-bottom, 0px))
+      calc(10px + env(safe-area-inset-left, 0px));
   }
   .rules {
     margin-top: 6px;

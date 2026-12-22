@@ -19,7 +19,10 @@
   right: 0;
   width: min(92vw, 380px);
   height: 100dvh;
-  padding: 16px;
+  padding:
+    calc(16px + env(safe-area-inset-top, 0px))
+    16px
+    calc(16px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(#fff6e8, #f0d2a0);
   box-shadow: -12px 0 30px rgba(40, 18, 8, 0.28);
   transform: translate3d(110%, 0, 0);

@@ -817,12 +817,71 @@ def run_layout(browser, base: str, width: int, height: int, tag: str, shots: boo
     page.close()
 
 
+def verify_home_screen_assets(base: str) -> None:
+    import json
+    import struct
+    import urllib.request
+
+    expected = {
+        "assets/icons/apple-touch-icon.png": (180, 180),
+        "assets/icons/icon-192.png": (192, 192),
+        "assets/icons/icon-512.png": (512, 512),
+        "assets/icons/favicon-32.png": (32, 32),
+        "assets/icons/favicon-16.png": (16, 16),
+        "apple-touch-icon.png": (180, 180),
+    }
+    for rel, size in expected.items():
+        data = (ROOT / rel).read_bytes()
+        assert_true(f"icon {rel}: PNG header", data[:8] == b"\x89PNG\r\n\x1a\n")
+        width, height = struct.unpack(">II", data[16:24])
+        assert_true(f"icon {rel}: exact size {size[0]}x{size[1]}", (width, height) == size, f"{width}x{height}")
+        color_type = data[25]
+        assert_true(f"icon {rel}: opaque RGB, no alpha", color_type == 2, f"color type {color_type}")
+
+    manifest = json.loads((ROOT / "manifest.webmanifest").read_text())
+    assert_true("manifest: name", manifest.get("name") == "Pango & the Lost Guides")
+    assert_true("manifest: short_name", manifest.get("short_name") == "Pango")
+    assert_true("manifest: start_url", manifest.get("start_url") == "./")
+    assert_true("manifest: scope", manifest.get("scope") == "./")
+    assert_true("manifest: display standalone", manifest.get("display") == "standalone")
+    assert_true("manifest: portrait", manifest.get("orientation") == "portrait")
+    icon_srcs = {icon.get("src") for icon in manifest.get("icons", [])}
+    assert_true("manifest: 192 and 512 icons", {"./assets/icons/icon-192.png", "./assets/icons/icon-512.png"} <= icon_srcs, str(icon_srcs))
+
+    html = (ROOT / "index.html").read_text()
+    for needle in (
+        'rel="apple-touch-icon"',
+        'href="./assets/icons/apple-touch-icon.png"',
+        'href="./assets/icons/favicon-32.png"',
+        'href="./assets/icons/favicon-16.png"',
+        'href="./manifest.webmanifest"',
+        'apple-mobile-web-app-capable',
+        'apple-mobile-web-app-title" content="Pango"',
+        "viewport-fit=cover",
+    ):
+        assert_true(f"index.html includes {needle}", needle in html)
+
+    for rel in (
+        "manifest.webmanifest",
+        "apple-touch-icon.png",
+        "assets/icons/apple-touch-icon.png",
+        "assets/icons/icon-192.png",
+        "assets/icons/icon-512.png",
+        "assets/icons/favicon-32.png",
+        "assets/icons/favicon-16.png",
+    ):
+        with urllib.request.urlopen(base + rel) as response:
+            body = response.read()
+            assert_true(f"HTTP 200 {rel}", response.status == 200 and len(body) > 0, str(response.status))
+
+
 def main() -> None:
     httpd = socketserver.TCPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     port = httpd.server_address[1]
     base = f"http://127.0.0.1:{port}/"
+    verify_home_screen_assets(base)
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
