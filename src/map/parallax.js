@@ -1,20 +1,23 @@
 export function applyParallax(level) {
   const progress = Math.max(0, level - 1);
+  const travel = Math.min(progress, 48);
   const far = document.getElementById("plxFar");
   const mid = document.getElementById("plxMid");
   const near = document.getElementById("plxNear");
-  const trail = document.getElementById("trailCanvas");
+  const ground = document.getElementById("groundPlane");
   if (!far || !mid || !near) return;
 
-  const farY = -progress * 0.35;
-  const midY = -progress * 0.7;
-  const nearY = -progress * 1.15;
-  const farS = 1.04 + progress * 0.0018;
-  const midS = 1.06 + progress * 0.0032;
-  const nearS = 1.08 + progress * 0.0045;
+  const farS = 1.02 + travel * 0.0018;
+  const midS = 1.04 + travel * 0.0042;
+  const nearS = 1.06 + travel * 0.0084;
+  const groundS = 1 + travel * 0.0075;
+  const groundY = travel * 1.6;
 
-  far.style.transform = `translate3d(0, ${farY}px, 0) scale(${farS})`;
-  mid.style.transform = `translate3d(0, ${midY}px, 0) scale(${midS})`;
-  near.style.transform = `translate3d(0, ${nearY}px, 0) scale(${nearS})`;
-  if (trail) trail.style.transform = `translate3d(0, ${nearY * 0.55}px, 0) scale(${1 + progress * 0.0028})`;
+  far.style.transform = `translate3d(0, ${-travel * 0.12}px, 0) scale(${farS})`;
+  mid.style.transform = `translate3d(0, ${travel * 0.28}px, 0) scale(${midS})`;
+  near.style.transform = `translate3d(0, ${travel * 0.7}px, 0) scale(${nearS})`;
+  if (ground) {
+    ground.style.transformOrigin = "50% 53.5%";
+    ground.style.transform = `translate3d(0, ${groundY}px, 0) scale(${groundS})`;
+  }
 }

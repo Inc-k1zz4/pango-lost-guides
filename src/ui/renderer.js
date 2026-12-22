@@ -2,7 +2,9 @@ import { REGION_COLORS } from "../config.js";
 
 export function renderGrid(grid, regions, board, highlights = new Set()) {
   const n = regions.length;
-  grid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+  grid.style.setProperty("--n", String(n));
+  grid.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+  grid.style.gridTemplateRows = `repeat(${n}, minmax(0, 1fr))`;
   grid.innerHTML = "";
   for (let r = 0; r < n; r += 1) {
     for (let c = 0; c < n; c += 1) {

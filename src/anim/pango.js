@@ -47,7 +47,7 @@ export function walkAlongTrail(el, animator, fromT, toT, trailPoint, duration = 
       const t = Math.min(1, (now - start) / duration);
       const eased = t * t * (3 - 2 * t);
       const point = trailPoint(fromT + (toT - fromT) * eased);
-      const scale = 1.08 - point.t * 0.42;
+      const scale = 0.7 + (point.scale || 1) * 0.38;
       placeOnTrail(el, point, scale);
       if (t < 1) requestAnimationFrame(step);
       else {

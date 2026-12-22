@@ -9,7 +9,7 @@ import { createPangoAnimator, walkAlongTrail } from "./anim/pango.js";
 import { playCelebration } from "./anim/celebrate.js";
 import { bindBoardInput } from "./input/boardInput.js";
 import { renderMap, visibleHillData } from "./map/mapScreen.js";
-import { trailPoint } from "./map/trail.js";
+import { HORIZON_Y, besideTrail, sampleTrail, trailPoint } from "./map/trail.js";
 import {
   autoMarkAroundAnts,
   cloneBoard,
@@ -261,9 +261,17 @@ function bindUi() {
     document.getElementById("winModal").classList.remove("show");
     showScreen("map");
     refreshMap();
-    const fromT = 0.18;
-    const toT = 0.25;
-    await walkAlongTrail(document.getElementById("mapPango"), mapAnimator, fromT, toT, trailPoint, 900);
+    const fromT = 0.02;
+    const toT = 0.07;
+    const side = trailPoint(toT).x >= 0.52 ? -1 : 1;
+    await walkAlongTrail(
+      document.getElementById("mapPango"),
+      mapAnimator,
+      fromT,
+      toT,
+      (t) => besideTrail(t, side),
+      900,
+    );
     refreshMap();
   });
   document.getElementById("introContinue").addEventListener("click", () => {
@@ -319,6 +327,8 @@ function exposeDebug() {
   window.__PANGO__ = {
     ready: true,
     trailPoint,
+    sampleTrail,
+    horizonY: () => HORIZON_Y,
     visibleHills: visibleHillData,
     getState: () => ({ ...state, board: cloneBoard(board), level: activeLevel.id }),
     startLevel,
