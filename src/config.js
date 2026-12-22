@@ -94,6 +94,18 @@ export const GEAR = [
   { rank: 6, id: "scales", name: "Golden Scales", desc: "First-clear bonus +10 ants." },
 ];
 
+export const MILESTONE_LEVELS = [25, 50, 75, 100];
+export const TEASER_LEVEL = 10;
+export const FIRST_GUIDE_ID = "lion";
+
+export function isMilestoneLevel(level) {
+  return MILESTONE_LEVELS.includes(level);
+}
+
+export function guidesUnlockedAt(level) {
+  return GUIDES.filter((guide) => guide.unlockAt === level);
+}
+
 export function xpForLevel(level, firstClear) {
   const size = level <= 12 ? 4 : level <= 28 ? 5 : level <= 48 ? 6 : level <= 68 ? 7 : level <= 86 ? 8 : 9;
   return firstClear ? 12 + size * 3 : 5;

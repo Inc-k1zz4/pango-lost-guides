@@ -2,7 +2,7 @@ import { GUIDES } from "../config.js";
 import { findSolution } from "../puzzle/solver.js";
 import { autoMarkAroundAnts } from "../puzzle/board.js";
 
-export function renderGuides(state) {
+export function renderGuides(state, onReplay) {
   const roster = document.getElementById("guideRoster");
   roster.innerHTML = "";
   for (const guide of GUIDES) {
@@ -17,6 +17,14 @@ export function renderGuides(state) {
         <small>${unlocked ? guide.ability + " · " + guide.blurb : `Unlocks at level ${guide.unlockAt}`}</small>
       </div>
     `;
+    if (unlocked && onReplay) {
+      const replay = document.createElement("button");
+      replay.type = "button";
+      replay.className = "btn small replay-rescue";
+      replay.textContent = "Replay Rescue";
+      replay.addEventListener("click", () => onReplay(guide.id));
+      card.appendChild(replay);
+    }
     roster.appendChild(card);
   }
 }
@@ -30,6 +38,7 @@ export function renderGuideBar(state, onUse) {
     btn.type = "button";
     btn.className = `guide-btn ${unlocked ? "" : "locked"}`;
     btn.disabled = !unlocked;
+    btn.dataset.guide = guide.id;
     btn.title = unlocked ? `${guide.name}: ${guide.ability}` : `${guide.name} locked`;
     btn.innerHTML = `<img src="./assets/guides/${guide.id}.png" alt="${guide.name}"><span>${guide.name}</span>`;
     btn.addEventListener("click", () => onUse(guide.id));
@@ -46,23 +55,27 @@ export function useGuideAbility(id, ctx) {
     for (let r = 0; r < level.size; r += 1) {
       if (board[r][solution[r]] !== "ant") {
         board[r][solution[r]] = "ant";
-        return { ok: true, message: "Lion's roar reveals a true ant!" };
+        return {
+          ok: true,
+          message: "Lion's roar reveals a true ant!",
+          cells: [`${r},${solution[r]}`],
+        };
       }
     }
     return { ok: false, message: "Every true ant is already found." };
   }
 
   if (id === "leopard") {
-    let marked = 0;
-    for (let r = 0; r < level.size && marked < 3; r += 1) {
-      for (let c = 0; c < level.size && marked < 3; c += 1) {
+    const cells = [];
+    for (let r = 0; r < level.size && cells.length < 3; r += 1) {
+      for (let c = 0; c < level.size && cells.length < 3; c += 1) {
         if (c !== solution[r] && board[r][c] === "empty") {
           board[r][c] = "x";
-          marked += 1;
+          cells.push(`${r},${c}`);
         }
       }
     }
-    return { ok: true, message: `Leopard marked ${marked} false trails.` };
+    return { ok: true, message: `Leopard marked ${cells.length} false trails.`, cells };
   }
 
   if (id === "elephant") {
@@ -80,18 +93,23 @@ export function useGuideAbility(id, ctx) {
         }
       }
     }
-    return { ok: true, message: "Elephant remembers the empty territories.", highlights: missing };
+    return {
+      ok: true,
+      message: "Elephant remembers the empty territories.",
+      highlights: missing,
+      cells: [...missing],
+    };
   }
 
   if (id === "rhino") {
     ctx.shield = true;
-    return { ok: true, message: "Rhino raises a charge shield." };
+    return { ok: true, message: "Rhino raises a charge shield.", cells: [] };
   }
 
   if (id === "buffalo") {
     ctx.buffaloBonus = true;
     autoMarkAroundAnts(board);
-    return { ok: true, message: "Buffalo herds a bonus and sweeps nearby dust." };
+    return { ok: true, message: "Buffalo herds a bonus and sweeps nearby dust.", cells: [] };
   }
 
   return { ok: false, message: "No ability." };

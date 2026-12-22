@@ -23,6 +23,13 @@
   pointer-events: auto;
 }
 
+#guidesLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
 .map-pango {
   pointer-events: none;
 }
@@ -64,7 +71,7 @@
 }
 .map-pango {
   position: absolute;
-  z-index: 8;
+  z-index: 9;
   width: 148px;
   height: 148px;
   inset: auto;
@@ -76,6 +83,11 @@
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 10px 8px rgba(50, 24, 8, 0.28));
+  transform-origin: 50% 100%;
+}
+
+.map-pango img.greet {
+  animation: greet-bounce 0.72s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .plx.near {
   z-index: 5;
@@ -105,6 +117,158 @@
 .hill.upcoming {
   filter: saturate(0.78) brightness(0.94) contrast(0.96);
   opacity: 0.92;
+}
+
+.milestone-beacon {
+  position: absolute;
+  transform: translate3d(-50%, -62%, 0);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.beacon-ray {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 46%;
+  margin-left: -5px;
+  transform-origin: 50% 100%;
+  transform: translate3d(0, -100%, 0) rotate(var(--rot)) scaleY(0.86);
+  background: linear-gradient(to top, rgba(255, 214, 110, 0.0), rgba(255, 214, 110, 0.55), rgba(255, 244, 196, 0));
+  border-radius: 999px;
+  opacity: 0.55;
+  animation: beacon-shimmer 2.4s ease-in-out infinite;
+}
+
+.milestone-beacon.upcoming .beacon-ray {
+  opacity: 0.38;
+  animation-duration: 2.8s;
+}
+
+.map-guide {
+  position: absolute;
+  z-index: 2;
+  will-change: transform;
+}
+
+.map-guide-bob {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+  animation: guide-breathe 2.2s ease-in-out infinite;
+}
+
+.map-guide-bob.greet {
+  animation: greet-bounce 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.map-guide img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 8px rgba(50, 24, 8, 0.32));
+}
+
+.map-guide.runoff {
+  z-index: 4;
+  transition: none;
+}
+
+.map-guide.runoff.perk img {
+  animation: greet-bounce 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.runoff-dust {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(rgba(255, 214, 140, 0.9), rgba(196, 116, 42, 0.15) 70%, transparent 74%);
+  animation: runoff-puff 0.5s ease-out forwards;
+}
+
+@keyframes runoff-puff {
+  from {
+    opacity: 0.85;
+    transform: translate3d(0, 0, 0) scale(0.45);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(1.35);
+  }
+}
+
+.map-guide.upcoming {
+  opacity: 0.94;
+}
+
+.milestone-banner {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  transform: translate3d(-50%, -100%, 0);
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe7a0, #e09a2f);
+  border: 2px solid #8a4b12;
+  color: #5a2e0c;
+  font-size: 0.68rem;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #8a4b12;
+  animation: banner-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes guide-breathe {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.035);
+  }
+}
+
+@keyframes greet-bounce {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  35% {
+    transform: translate3d(0, -16px, 0) scale(1.08);
+  }
+  70% {
+    transform: translate3d(0, 2px, 0) scale(0.98);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes beacon-shimmer {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: translate3d(0, -100%, 0) rotate(var(--rot)) scaleY(0.78);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(0, -100%, 0) rotate(var(--rot)) scaleY(1.05);
+  }
+}
+
+@keyframes banner-glow {
+  0%,
+  100% {
+    opacity: 0.88;
+    transform: translate3d(-50%, -100%, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(-50%, -108%, 0) scale(1.04);
+  }
 }
 
 .hill-label {

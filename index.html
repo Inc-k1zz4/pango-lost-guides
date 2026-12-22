@@ -27,6 +27,7 @@
         <div id="groundPlane">
           <canvas id="trailCanvas"></canvas>
           <div id="hillsLayer"></div>
+          <div id="guidesLayer"></div>
           <div id="mapPango" class="map-pango">
             <img id="mapPangoImg" src="./assets/pango/idle.png" alt="Pango the pangolin" />
           </div>
@@ -115,6 +116,33 @@
       <img id="celebratePango" src="./assets/pango/eat.png" alt="Pango eating ants" />
       <p>Pango is feasting on the ants!</p>
     </div>
+
+    <div id="guideRescue" class="guide-rescue" aria-live="polite">
+      <div class="rescue-rays" id="rescueRays"></div>
+      <div class="rescue-dust" id="rescueDust"></div>
+      <div class="rescue-cast">
+        <img class="rescue-pango" src="./assets/pango/idle.png" alt="Pango" />
+        <div class="rescue-guides" id="rescueGuides"></div>
+      </div>
+      <div class="rescue-card" id="rescueCard">
+        <p class="rescue-kicker">Guide Rescued!</p>
+        <h2 id="rescueName">Lion</h2>
+        <p id="rescueTitle"></p>
+        <p id="rescuePower"></p>
+        <p id="rescueReward"></p>
+        <div class="rescue-actions">
+          <button class="btn ghost" id="rescueContinue" type="button">Continue</button>
+          <button class="btn play" id="rescueTry" type="button">Try Power</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="guideCameo" class="guide-cameo" aria-hidden="true">
+      <img id="guideCameoImg" alt="" />
+      <div class="cameo-sparks" id="cameoSparks"></div>
+    </div>
+
+    <div id="guideToast" class="guide-toast" role="status"></div>
 
     <div id="winModal" class="modal">
       <div class="modal-card">

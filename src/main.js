@@ -1,14 +1,19 @@
 import { LEVELS } from "./levels/levels.js";
 import {
   antsReward,
+  GUIDES,
+  guidesUnlockedAt,
+  isMilestoneLevel,
+  TEASER_LEVEL,
   rankFromXp,
   TOTAL_LEVELS,
   xpForLevel,
 } from "./config.js";
 import { createPangoAnimator, walkAlongTrail } from "./anim/pango.js";
 import { playCelebration } from "./anim/celebrate.js";
+import { playGreeting, playGuideCameo, playGuideRescue, playGuideRunOff, showGuideToast } from "./anim/guideShow.js";
 import { bindBoardInput } from "./input/boardInput.js";
-import { renderMap, visibleHillData } from "./map/mapScreen.js";
+import { renderMap, visibleGuideData, visibleHillData } from "./map/mapScreen.js";
 import { HORIZON_Y, besideTrail, sampleTrail, trailPoint } from "./map/trail.js";
 import {
   autoMarkAroundAnts,
@@ -47,6 +52,8 @@ let highlights = new Set();
 let puzzleShield = false;
 let buffaloBonus = false;
 let inputLocked = false;
+let guideBusy = false;
+let greetedLevel = 0;
 let unbindInput = null;
 const mapAnimator = createPangoAnimator(els.mapPango);
 
@@ -73,16 +80,43 @@ function closeDrawers() {
   openDrawer(null);
 }
 
-function refreshMap() {
+function refreshMap(options = {}) {
   renderMap({
     state,
+    viewLevel: options.viewLevel ?? state.currentLevel,
+    forceTeaser: Boolean(options.forceTeaser),
     onPlay: (level) => {
       if (level === state.currentLevel || level === state.currentLevel + 1) {
         if (isUnlocked(state, level) && level === state.currentLevel) startLevel(level);
       }
     },
   });
-  persist();
+  if (!options.skipPersist) persist();
+}
+
+function greetMilestoneIfNeeded() {
+  if (!isMilestoneLevel(state.currentLevel)) return;
+  if (greetedLevel === state.currentLevel) return;
+  greetedLevel = state.currentLevel;
+  playGreeting();
+}
+
+async function returnToMap() {
+  showScreen("map");
+  refreshMap();
+  const fromT = 0.02;
+  const toT = 0.07;
+  const side = trailPoint(toT).x >= 0.52 ? -1 : 1;
+  await walkAlongTrail(
+    document.getElementById("mapPango"),
+    mapAnimator,
+    fromT,
+    toT,
+    (t) => besideTrail(t, side),
+    900,
+  );
+  refreshMap();
+  greetMilestoneIfNeeded();
 }
 
 function startLevel(levelId) {
@@ -135,21 +169,36 @@ async function finishLevel() {
   }
   persist();
 
-  const newly = unlockedGuidesFor(state.highestWon).filter((id) => !loadSave().unlockedGuides?.includes(id));
+  if (levelId === TEASER_LEVEL && firstClear) {
+    showScreen("map");
+    refreshMap({ viewLevel: TEASER_LEVEL, forceTeaser: true, skipPersist: true });
+    await playGuideRunOff({ guideId: "lion", fromT: 0.08, toT: 0.74, duration: 1700 });
+    showGuideToast("The Lion dashed ahead to Level 25—follow the trail to unlock them!");
+    refreshMap();
+    return;
+  }
+
+  if (isMilestoneLevel(levelId)) {
+    const guides = guidesUnlockedAt(levelId);
+    const action = await playGuideRescue({ guides, reward, preview: false });
+    if (action === "try") {
+      startLevel(state.currentLevel);
+      return;
+    }
+    await returnToMap();
+    return;
+  }
+
   document.getElementById("winReward").textContent = String(reward);
   document.getElementById("winTitle").textContent = firstClear ? "Mound Cleared!" : "Replay Feast!";
+  document.getElementById("winGuideNote").textContent = "";
   document.getElementById("winModal").classList.add("show");
-
-  if ([25, 50, 75, 100].includes(levelId) && firstClear) {
-    document.getElementById("winGuideNote").textContent = "A Big 5 guide has joined Pango!";
-  } else {
-    document.getElementById("winGuideNote").textContent = "";
-  }
-  void newly;
 }
 
-function onGuide(id) {
-  if (inputLocked) return;
+async function onGuide(id) {
+  if (inputLocked || guideBusy) return;
+  const guide = GUIDES.find((item) => item.id === id);
+  const before = cloneBoard(board);
   const result = useGuideAbility(id, {
     level: activeLevel,
     board,
@@ -167,9 +216,21 @@ function onGuide(id) {
       buffaloBonus = value;
     },
   });
+  if (!result.ok) {
+    board = before;
+    els.status.textContent = result.message;
+    return;
+  }
   if (result.highlights) highlights = result.highlights;
   els.status.textContent = result.message;
   paintPuzzle();
+  for (const key of result.cells || []) {
+    const [r, c] = key.split(",");
+    els.grid.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`)?.classList.add("power-glow");
+  }
+  guideBusy = true;
+  if (guide) await playGuideCameo(guide);
+  guideBusy = false;
   maybeWin();
 }
 
@@ -226,7 +287,12 @@ function bindUi() {
     openDrawer("levelDrawer");
   });
   document.getElementById("guidesBtn").addEventListener("click", () => {
-    renderGuides(state);
+    renderGuides(state, async (id) => {
+      const guide = GUIDES.find((item) => item.id === id);
+      if (!guide) return;
+      closeDrawers();
+      await playGuideRescue({ guides: [guide], preview: true });
+    });
     openDrawer("guidesDrawer");
   });
   document.getElementById("replayBtn").addEventListener("click", () => {
@@ -259,20 +325,7 @@ function bindUi() {
   });
   document.getElementById("winContinue").addEventListener("click", async () => {
     document.getElementById("winModal").classList.remove("show");
-    showScreen("map");
-    refreshMap();
-    const fromT = 0.02;
-    const toT = 0.07;
-    const side = trailPoint(toT).x >= 0.52 ? -1 : 1;
-    await walkAlongTrail(
-      document.getElementById("mapPango"),
-      mapAnimator,
-      fromT,
-      toT,
-      (t) => besideTrail(t, side),
-      900,
-    );
-    refreshMap();
+    await returnToMap();
   });
   document.getElementById("introContinue").addEventListener("click", () => {
     document.getElementById("introModal").classList.remove("show");
@@ -330,6 +383,7 @@ function exposeDebug() {
     sampleTrail,
     horizonY: () => HORIZON_Y,
     visibleHills: visibleHillData,
+    visibleGuides: visibleGuideData,
     getState: () => ({ ...state, board: cloneBoard(board), level: activeLevel.id }),
     startLevel,
     markX: (r, c) => {
@@ -359,6 +413,7 @@ async function boot() {
   persist();
   bindUi();
   refreshMap();
+  greetMilestoneIfNeeded();
   exposeDebug();
   window.addEventListener("resize", () => {
     if (els.map.classList.contains("active")) refreshMap();

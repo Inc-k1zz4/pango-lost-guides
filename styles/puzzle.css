@@ -110,6 +110,30 @@
   outline-offset: -3px;
 }
 
+.cell.power-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 236, 160, 0.72), rgba(240, 176, 58, 0.18) 62%, transparent 74%);
+  animation: power-glow 0.72s ease-out;
+}
+
+@keyframes power-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
 .mark-x,
 .ant-sprite {
   position: absolute;

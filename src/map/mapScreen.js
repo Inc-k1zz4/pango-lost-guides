@@ -1,4 +1,4 @@
-import { TOTAL_LEVELS } from "../config.js";
+import { FIRST_GUIDE_ID, GUIDES, TEASER_LEVEL, TOTAL_LEVELS, guidesUnlockedAt, isMilestoneLevel } from "../config.js";
 import { applyParallax } from "./parallax.js";
 import { HORIZON_Y, besideTrail, drawTrail, hillScale, hillSlots } from "./trail.js";
 import { placeOnTrail } from "../anim/pango.js";
@@ -8,22 +8,99 @@ function hillPixelSize(scale) {
   return Math.round(base * scale);
 }
 
-export function renderMap({ state, onPlay }) {
+function placeMilestoneGuide(layer, slot, guide, index, viewH, horizonPx, pangoSide, bannerText) {
+  const scale = hillScale(slot.t);
+  let size = Math.round(hillPixelSize(scale) * (slot.role === "current" ? 0.78 : 0.7));
+  const preferred = slot.role === "current" ? -pangoSide : slot.x >= 0.5 ? -1 : 1;
+  const y = Math.min(0.86, slot.y + 0.015);
+  const anchorY = 0.86;
+  let top = y * viewH - size * anchorY;
+  if (top < horizonPx + 6) {
+    const maxSize = Math.max(32, (y * viewH - (horizonPx + 6)) / anchorY);
+    size = Math.min(size, Math.floor(maxSize));
+    top = y * viewH - size * anchorY;
+  }
+  const viewW = Math.max(window.innerWidth, 1);
+  const fits = (cx, sprite) => {
+    const half = (sprite / 2 + 6) / viewW;
+    return cx - half >= 0.02 && cx + half <= 0.98;
+  };
+  let side = index === 0 ? preferred : pangoSide;
+  let offset = index === 0 ? 0.15 : 0.42;
+  let x = slot.x + side * offset;
+  if (!fits(x, size)) {
+    offset = index === 0 ? 0.11 : 0.36;
+    x = slot.x + side * offset;
+  }
+  if (!fits(x, size)) {
+    size = Math.min(size, Math.round(viewW * 0.2));
+    x = slot.x + side * offset;
+  }
+  const half = (size / 2 + 6) / viewW;
+  x = Math.min(0.98 - half, Math.max(0.02 + half, x));
+
+  const beacon = document.createElement("div");
+  beacon.className = `milestone-beacon ${slot.role}`;
+  beacon.style.left = `${slot.x * 100}%`;
+  beacon.style.top = `${slot.y * 100}%`;
+  beacon.style.width = `${Math.round(size * 1.7)}px`;
+  beacon.style.height = `${Math.round(size * 1.7)}px`;
+  for (let i = 0; i < 8; i += 1) {
+    const ray = document.createElement("span");
+    ray.className = "beacon-ray";
+    ray.style.setProperty("--rot", `${i * 45}deg`);
+    beacon.appendChild(ray);
+  }
+  layer.appendChild(beacon);
+
+  const wrap = document.createElement("div");
+  wrap.className = `map-guide ${slot.role}`;
+  wrap.dataset.guide = guide.id;
+  wrap.dataset.level = String(slot.level);
+  wrap.dataset.x = String(x);
+  wrap.dataset.y = String(y);
+  wrap.style.width = `${size}px`;
+  wrap.style.height = `${size}px`;
+  wrap.style.left = `${x * 100}%`;
+  wrap.style.top = `${y * 100}%`;
+  wrap.style.transform = `translate3d(-50%, -${anchorY * 100}%, 0)`;
+
+  const bob = document.createElement("div");
+  bob.className = "map-guide-bob";
+  const img = document.createElement("img");
+  img.src = `./assets/guides/${guide.id}.png`;
+  img.alt = `${guide.name} waiting by level ${slot.level}`;
+  bob.appendChild(img);
+
+  const banner = document.createElement("span");
+  banner.className = "milestone-banner";
+  banner.textContent = bannerText || (slot.role === "upcoming" ? "Lost Guide Ahead!" : guide.name);
+  wrap.append(bob, banner);
+  layer.appendChild(wrap);
+  const bannerBox = banner.getBoundingClientRect();
+  if (bannerBox.left < 6) banner.style.left = `calc(50% + ${6 - bannerBox.left}px)`;
+  if (bannerBox.right > viewW - 6) banner.style.left = `calc(50% - ${bannerBox.right - (viewW - 6)}px)`;
+}
+
+export function renderMap({ state, onPlay, viewLevel = state.currentLevel, forceTeaser = false }) {
   const canvas = document.getElementById("trailCanvas");
   drawTrail(canvas);
-  applyParallax(state.currentLevel);
+  applyParallax(viewLevel);
 
   const layer = document.getElementById("hillsLayer");
+  const guidesLayer = document.getElementById("guidesLayer");
   layer.innerHTML = "";
-  const slots = hillSlots(state.currentLevel, TOTAL_LEVELS);
+  guidesLayer.innerHTML = "";
+  const slots = hillSlots(viewLevel, TOTAL_LEVELS);
   const visible = [slots.current, slots.next].filter(Boolean);
   const viewH = layer.clientHeight || window.innerHeight;
   const horizonPx = HORIZON_Y * viewH;
+  const pangoSide = slots.current.x >= 0.52 ? -1 : 1;
 
   for (const slot of visible) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `hill ${slot.role}`;
+    btn.className = `hill ${slot.role}${isMilestoneLevel(slot.level) ? " milestone" : ""}`;
     btn.dataset.level = String(slot.level);
     btn.dataset.t = String(slot.t);
     btn.dataset.x = String(slot.x);
@@ -53,15 +130,35 @@ export function renderMap({ state, onPlay }) {
     btn.append(img, label);
     btn.addEventListener("click", () => onPlay(slot.level));
     layer.appendChild(btn);
+
+    if (isMilestoneLevel(slot.level)) {
+      guidesUnlockedAt(slot.level).forEach((guide, index) => {
+        placeMilestoneGuide(guidesLayer, slot, guide, index, viewH, horizonPx, pangoSide);
+      });
+    } else if (slot.level === TEASER_LEVEL && (forceTeaser || state.highestWon < TEASER_LEVEL)) {
+      const lion = GUIDES.find((guide) => guide.id === FIRST_GUIDE_ID);
+      if (lion) {
+        placeMilestoneGuide(guidesLayer, slot, lion, 0, viewH, horizonPx, pangoSide, "A Lost Guide!");
+      }
+    }
   }
 
   const pango = document.getElementById("mapPango");
-  const side = slots.current.x >= 0.52 ? -1 : 1;
-  const stand = besideTrail(slots.current.t, side);
+  const stand = besideTrail(slots.current.t, pangoSide);
   placeOnTrail(pango, stand, 0.58 + slots.current.persp * 0.46);
 
   const playBtn = document.getElementById("playBtn");
   playBtn.textContent = `Play Level ${state.currentLevel}`;
+}
+
+export function mapGuideAnchor() {
+  const guide = document.querySelector(".map-guide");
+  if (!guide) return null;
+  return {
+    x: Number(guide.dataset.x),
+    y: Number(guide.dataset.y),
+    level: Number(guide.dataset.level),
+  };
 }
 
 export function visibleHillData() {
@@ -73,6 +170,18 @@ export function visibleHillData() {
     role: el.classList.contains("current") ? "current" : "upcoming",
     scale: Number(el.dataset.scale),
     rect: el.getBoundingClientRect(),
+  }));
+}
+
+export function visibleGuideData() {
+  return [...document.querySelectorAll(".map-guide")].map((el) => ({
+    id: el.dataset.guide,
+    level: Number(el.dataset.level),
+    x: Number(el.dataset.x),
+    y: Number(el.dataset.y),
+    role: el.classList.contains("current") ? "current" : "upcoming",
+    rect: el.getBoundingClientRect(),
+    animation: getComputedStyle(el.querySelector(".map-guide-bob")).animationName,
   }));
 }
 
