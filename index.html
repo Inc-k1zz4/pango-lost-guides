@@ -31,9 +31,9 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#0d0a08;color:#ff
 .status-wrap{text-align:center;margin:2px 0 4px;width:100%}
 .rules-box{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:4px 0 6px}
 .rule{background:linear-gradient(145deg,#D4A373,#8B5A2B);color:#fff;padding:3px 8px;border-radius:6px;font-size:.62em;font-weight:700;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.2)}
-.grid-wrap{width:min(90vw,360px);aspect-ratio:1;margin:0 auto 16px;flex-shrink:0}
-.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:1px;width:100%;height:100%;background:rgba(30,20,10,.45);padding:2px;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.3),inset 0 1px 2px rgba(0,0,0,.2)}
-.cell{border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:1em;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.15),inset 0 1px 1px rgba(255,255,255,.2);transition:transform .05s;position:relative;overflow:hidden}
+.grid-wrap{width:min(90vw,360px);aspect-ratio:1;margin:0 auto 16px;flex-shrink:0;touch-action:none}
+.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:1px;width:100%;height:100%;background:rgba(30,20,10,.45);padding:2px;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.3),inset 0 1px 2px rgba(0,0,0,.2);touch-action:none}
+.cell{border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:1em;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.15),inset 0 1px 1px rgba(255,255,255,.2);transition:transform .05s;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}
 .cell:active{transform:scale(.98)}
 .cell::after{content:'';position:absolute;top:0;left:0;right:0;height:18%;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent);border-radius:3px 3px 12% 12%;pointer-events:none}
 .r0{background:linear-gradient(145deg,#E85D04,#9D0208)}
@@ -98,7 +98,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <div class="rule">1 ant per colour</div>
         <div class="rule">Ants cannot touch</div>
       </div>
-      <div id="status" style="font-weight:600;font-size:.68em">Deduce the only combination</div>
+      <div id="status" style="font-weight:600;font-size:.68em">Slide to mark ✕ · Double-tap to place 🐜</div>
       <div class="goal" id="goal"></div>
     </div>
     <div class="grid-wrap">
@@ -217,6 +217,8 @@ function getLevel(lv) {
 
 let ants=0, highest=1, cur=0, board, lastTap=0, antCells=new Set(), candidates=new Set();
 let guidesFound=[];
+let isDragging = false;
+let lastMarked = null;
 try{const s=localStorage.getItem('pango');if(s){const o=JSON.parse(s);ants=o.ants||0;highest=o.highest||1;guidesFound=o.guides||[];}}catch(e){}
 function save(){localStorage.setItem('pango',JSON.stringify({ants,highest,guides:guidesFound}));}
 const mapPango=document.getElementById('mapPango');
@@ -260,26 +262,56 @@ function enter(){
     const cell=document.createElement('div');
     cell.className='cell r'+reg[r][c];
     cell.dataset.r=r;cell.dataset.c=c;
-    cell.onpointerdown=e=>{
-      e.preventDefault();
-      const now=Date.now();
-      if(now-lastTap<320){
-        toggleCandidate(r,c);
-      }else{
-        mark(r,c);
-      }
-      lastTap=now;
-    };
     g.appendChild(cell);
   }
+  setupDrag();
 }
 
-function mark(r,c){
-  const cell=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
-  const key=r+','+c;
-  if(candidates.has(key))return;
-  if(cell.textContent==='✕')cell.textContent='';
-  else cell.textContent='✕';
+function setupDrag() {
+  const grid = document.getElementById('grid');
+  grid.onpointerdown = (e) => {
+    e.preventDefault();
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    const r = +cell.dataset.r;
+    const c = +cell.dataset.c;
+    const now = Date.now();
+    if (now - lastTap < 280) {
+      // double tap to place ant
+      toggleCandidate(r, c);
+      lastTap = 0;
+      return;
+    }
+    lastTap = now;
+    isDragging = true;
+    lastMarked = r+','+c;
+    markX(r, c);
+  };
+  grid.onpointermove = (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell');
+    if (!cell) return;
+    const r = +cell.dataset.r;
+    const c = +cell.dataset.c;
+    const key = r+','+c;
+    if (key !== lastMarked) {
+      lastMarked = key;
+      markX(r, c);
+    }
+  };
+  grid.onpointerup = grid.onpointerleave = () => {
+    isDragging = false;
+    lastMarked = null;
+  };
+}
+
+function markX(r, c) {
+  const key = r+','+c;
+  if (candidates.has(key)) return;
+  const cell = document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
+  if (cell.textContent === '✕') return; // already marked
+  cell.textContent = '✕';
 }
 
 function spawnAnts(cell){
