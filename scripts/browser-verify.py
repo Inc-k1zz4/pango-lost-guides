@@ -505,6 +505,185 @@ def run_level25(browser, base: str, width: int, height: int, tag: str, shots: bo
     assert_true(f"{tag} level 25: no failed requests", not failed, " | ".join(failed))
 
 
+def seed_boosts(page, *, ants: int, hint: int, shield: int, autox: int, magnet: int) -> None:
+    page.evaluate(
+        """([ants, hint, shield, autox, magnet]) => {
+          localStorage.setItem('pango-lost-guides-v1', JSON.stringify({
+            ants,
+            highestWon: 0,
+            currentLevel: 1,
+            xp: 0,
+            inventory: { hint, shield, autox },
+            upgrades: { magnet },
+            gear: [],
+            guidesUsed: {},
+            seenIntro: true,
+            unlockedGuides: [],
+          }));
+        }""",
+        [ants, hint, shield, autox, magnet],
+    )
+
+
+def boost_counts(page):
+    return page.evaluate(
+        """() => ({
+          hint: document.getElementById('puzzleHintCount').textContent,
+          shield: document.getElementById('puzzleShieldCount').textContent,
+          sweep: document.getElementById('puzzleSweepCount').textContent,
+          magnet: document.getElementById('puzzleMagnetCount').textContent,
+          magnetHud: document.getElementById('magnetStatus').textContent,
+          shieldActive: !document.getElementById('shieldStatus').hidden,
+          buttons: [...document.querySelectorAll('#boostBar .boost-btn')].map((btn) => ({
+            id: btn.id,
+            text: btn.innerText,
+            visible: btn.getBoundingClientRect().height >= 40 && btn.getBoundingClientRect().width >= 40,
+          })),
+        })"""
+    )
+
+
+def assert_cells_square(page, label: str) -> None:
+    metrics = page.evaluate(CELL_METRICS)
+    for i, cell in enumerate(metrics["cells"]):
+        assert_true(
+            f"{label}: cell {i} stays square",
+            abs(cell["w"] - cell["h"]) <= 1.0,
+            str(cell),
+        )
+
+
+def run_boosts(browser, base: str, width: int, height: int, tag: str, shots: bool) -> None:
+    page = browser.new_page(viewport={"width": width, "height": height})
+    errors: list[str] = []
+    failed: list[str] = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.on("requestfailed", lambda req: failed.append(f"{req.url} {req.failure}"))
+    page.goto(base, wait_until="networkidle")
+    seed_boosts(page, ants=400, hint=0, shield=0, autox=0, magnet=0)
+    page.reload(wait_until="networkidle")
+    page.wait_for_function("() => window.__PANGO__ && window.__PANGO__.ready")
+
+    page.click("#shopBtn")
+    page.wait_for_selector("#shopDrawer.open")
+    for item_id in ("hint", "shield", "autox", "magnet"):
+        page.click(f'#shopList [data-buy="{item_id}"]')
+        page.wait_for_timeout(40)
+    page.click("#shopDrawer [data-close]")
+    page.click("#playBtn")
+    page.wait_for_selector("#puzzleScreen.active")
+    bought = boost_counts(page)
+    assert_true(f"{tag} boosts: shop buy updates Scent Hint count", bought["hint"] == "1", str(bought))
+    assert_true(f"{tag} boosts: shop buy updates Scale Shield count", bought["shield"] == "1", str(bought))
+    assert_true(f"{tag} boosts: shop buy updates Dust Sweep count", bought["sweep"] == "1", str(bought))
+    assert_true(f"{tag} boosts: shop buy updates Ant Magnet badge", bought["magnet"] == "×1" and "Magnet ×1" in bought["magnetHud"], str(bought))
+    assert_true(f"{tag} boosts: all four boost controls are visible", all(btn["visible"] for btn in bought["buttons"]) and len(bought["buttons"]) == 4, str(bought["buttons"]))
+    assert_true(f"{tag} boosts: Shield Active stays hidden until the shield is tapped", bought["shieldActive"] is False, str(bought))
+    if shots:
+        page.screenshot(path=str(ARTIFACTS / "pango_puzzle_boost_bar_mobile.png"), full_page=True)
+    assert_grid_locked(page, f"{tag} boosts")
+    assert_cells_square(page, f"{tag} boosts")
+
+    before = page.evaluate(CELL_METRICS)
+    page.click("#hintBtn")
+    page.wait_for_timeout(80)
+    hinted = page.evaluate(
+        """() => ({
+          ants: document.querySelectorAll('.ant-sprite').length,
+          shimmer: document.querySelectorAll('.cell.scent-hint').length,
+          hint: document.getElementById('puzzleHintCount').textContent,
+          saved: JSON.parse(localStorage.getItem('pango-lost-guides-v1')).inventory.hint,
+        })"""
+    )
+    assert_true(f"{tag} boosts: Scent Hint places a correct ant", hinted["ants"] == 1, str(hinted))
+    assert_true(f"{tag} boosts: Scent Hint shows golden shimmer", hinted["shimmer"] == 1, str(hinted))
+    assert_true(f"{tag} boosts: Scent Hint decrements owned count", hinted["hint"] == "0" and hinted["saved"] == 0, str(hinted))
+
+    page.click("#shieldBtn")
+    page.wait_for_timeout(40)
+    armed = boost_counts(page)
+    state = page.evaluate("() => window.__PANGO__.getState()")
+    assert_true(f"{tag} boosts: Scale Shield tap spends one shield", armed["shield"] == "0" and state["inventory"]["shield"] == 0, str(armed))
+    assert_true(f"{tag} boosts: Scale Shield shows Shield Active", armed["shieldActive"] and state["puzzleShield"] is True, str(armed))
+
+    ant_cell = page.locator(".cell:has(.ant-sprite)").first
+    ant_r = int(ant_cell.get_attribute("data-r"))
+    ant_c = int(ant_cell.get_attribute("data-c"))
+    wrong_c = 0 if ant_c != 0 else 1
+    page.locator(f'.cell[data-r="{ant_r}"][data-c="{wrong_c}"]').dblclick()
+    page.wait_for_timeout(80)
+    after_miss = page.evaluate(
+        """() => ({
+          ants: document.querySelectorAll('.ant-sprite').length,
+          flash: document.getElementById('grid').classList.contains('shield-flash'),
+          status: document.getElementById('statusLine').textContent,
+          shieldActive: !document.getElementById('shieldStatus').hidden,
+          boardAnts: window.__PANGO__.getState().board.flat().filter((cell) => cell === 'ant').length,
+        })"""
+    )
+    assert_true(f"{tag} boosts: Scale Shield ignores the mistaken ant", after_miss["ants"] == 1 and after_miss["boardAnts"] == 1, str(after_miss))
+    assert_true(f"{tag} boosts: Scale Shield flash and status appear", after_miss["flash"] and "Shield" in after_miss["status"], str(after_miss))
+    assert_true(f"{tag} boosts: Shield Active clears after absorbing a mistake", after_miss["shieldActive"] is False, str(after_miss))
+
+    page.click("#sweepBtn")
+    page.wait_for_timeout(80)
+    swept = page.evaluate(
+        """() => ({
+          marks: document.querySelectorAll('.mark-x').length,
+          sweep: document.getElementById('puzzleSweepCount').textContent,
+          saved: JSON.parse(localStorage.getItem('pango-lost-guides-v1')).inventory.autox,
+          anim: document.getElementById('grid').classList.contains('dust-sweeping'),
+        })"""
+    )
+    assert_true(f"{tag} boosts: Dust Sweep marks elimination cells", swept["marks"] >= 1, str(swept))
+    assert_true(f"{tag} boosts: Dust Sweep decrements owned count", swept["sweep"] == "0" and swept["saved"] == 0, str(swept))
+    assert_true(f"{tag} boosts: Dust Sweep plays a sweep animation", swept["anim"] is True, str(swept))
+
+    after = page.evaluate(CELL_METRICS)
+    assert_true(
+        f"{tag} boosts: boost use keeps the board box stable",
+        abs(before["board"]["w"] - after["board"]["w"]) <= 0.5 and abs(before["board"]["h"] - after["board"]["h"]) <= 0.5,
+    )
+    for i, (a, b) in enumerate(zip(before["cells"], after["cells"])):
+        assert_true(
+            f"{tag} boosts: boost use keeps cell {i} locked",
+            abs(a["w"] - b["w"]) <= 0.5 and abs(a["h"] - b["h"]) <= 0.5,
+            f"before={a} after={b}",
+        )
+    assert_cells_square(page, f"{tag} boosts after use")
+
+    page.click("#hintBtn")
+    page.wait_for_selector("#shopDrawer.open", timeout=3000)
+    toast = page.locator("#guideToast").inner_text()
+    assert_true(f"{tag} boosts: empty Scent Hint opens the Ant Shop", "Ant Shop" in toast, toast)
+    page.click("#shopDrawer [data-close]")
+
+    page.click("#backBtn")
+    page.wait_for_selector("#mapScreen.active")
+    seed_boosts(page, ants=0, hint=1, shield=0, autox=0, magnet=1)
+    page.reload(wait_until="networkidle")
+    page.wait_for_function("() => window.__PANGO__ && window.__PANGO__.ready")
+    page.click("#playBtn")
+    page.wait_for_selector("#puzzleScreen.active")
+    magnet = boost_counts(page)
+    assert_true(f"{tag} boosts: Ant Magnet badge shows bonus ants", "Magnet ×1" in magnet["magnetHud"] and "+4" in magnet["magnetHud"], str(magnet))
+    page.evaluate("() => window.__PANGO__.solveForTest()")
+    page.wait_for_selector("#winModal.show", timeout=5000)
+    reward = page.evaluate(
+        """() => ({
+          total: document.getElementById('winReward').textContent,
+          magnet: document.getElementById('winMagnetNote').textContent,
+          ants: window.__PANGO__.getState().ants,
+        })"""
+    )
+    assert_true(f"{tag} boosts: clear reward includes Ant Magnet bonus", reward["total"] == "36" and "Ant Magnet ×1" in reward["magnet"] and "+4 bonus ants" in reward["magnet"], str(reward))
+    assert_true(f"{tag} boosts: Ant Magnet bonus is added to collected ants", reward["ants"] == 36, str(reward))
+    assert_true(f"{tag} boosts: no page errors", not errors, " | ".join(errors))
+    assert_true(f"{tag} boosts: no failed requests", not failed, " | ".join(failed))
+    page.close()
+
+
 def main() -> None:
     httpd = socketserver.TCPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -520,6 +699,8 @@ def main() -> None:
         run_level10(browser, base, 1280, 800, "desktop", shots=False)
         run_level25(browser, base, 390, 844, "mobile", shots=True)
         run_level25(browser, base, 1280, 800, "desktop", shots=False)
+        run_boosts(browser, base, 390, 844, "mobile", shots=True)
+        run_boosts(browser, base, 1280, 800, "desktop", shots=False)
         browser.close()
 
     httpd.shutdown()

@@ -65,7 +65,11 @@
             <strong id="puzzleTitle">Level 1</strong>
             <small id="statusLine">Slide for ✕ · Double-tap for an ant</small>
           </div>
-          <div class="pill" id="puzzleAnts"><img src="./assets/ants/ant.png" alt="" /> <span data-ants>0</span></div>
+          <div class="puzzle-hud-pills">
+            <div class="pill shield-pill" id="shieldStatus" hidden>Shield Active</div>
+            <div class="pill magnet-pill" id="magnetStatus">Magnet ×0</div>
+            <div class="pill" id="puzzleAnts"><img src="./assets/ants/ant.png" alt="" /> <span data-ants>0</span></div>
+          </div>
         </header>
 
         <div class="rules">
@@ -79,9 +83,25 @@
           <div id="grid" class="grid" aria-label="Puzzle board"></div>
         </div>
 
+        <div class="boost-bar" id="boostBar" aria-label="Ant Shop boosts">
+          <button class="boost-btn" id="hintBtn" type="button">
+            <span class="boost-name">Scent Hint</span>
+            <span class="boost-count" id="puzzleHintCount">1</span>
+          </button>
+          <button class="boost-btn" id="shieldBtn" type="button">
+            <span class="boost-name">Scale Shield</span>
+            <span class="boost-count" id="puzzleShieldCount">0</span>
+          </button>
+          <button class="boost-btn" id="sweepBtn" type="button">
+            <span class="boost-name">Dust Sweep</span>
+            <span class="boost-count" id="puzzleSweepCount">1</span>
+          </button>
+          <button class="boost-btn magnet" id="magnetBtn" type="button">
+            <span class="boost-name">Ant Magnet</span>
+            <span class="boost-count" id="puzzleMagnetCount">×0</span>
+          </button>
+        </div>
         <div class="puzzle-tools">
-          <button class="btn small" id="hintBtn">Hint · <span id="puzzleHintCount">1</span></button>
-          <button class="btn small" id="sweepBtn">Dust Sweep</button>
           <button class="btn small" id="resetBtn">Reset</button>
         </div>
         <div id="guideBar" class="guide-bar"></div>
@@ -149,6 +169,7 @@
         <img src="./assets/pango/eat.png" alt="" />
         <h2 id="winTitle">Mound Cleared!</h2>
         <p>+<span id="winReward">0</span> ants collected</p>
+        <p id="winMagnetNote"></p>
         <p id="winGuideNote"></p>
         <button class="btn play" id="winContinue">Continue</button>
       </div>

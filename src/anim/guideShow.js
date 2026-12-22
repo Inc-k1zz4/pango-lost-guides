@@ -153,7 +153,7 @@ export function playGuideRunOff({ guideId = "lion", fromT = 0.08, toT = 0.74, du
   });
 }
 
-export function playGuideRescue({ guides, reward = 0, preview = false }) {
+export function playGuideRescue({ guides, reward = 0, preview = false, magnetNote = "" }) {
   const overlay = document.getElementById("guideRescue");
   const card = document.getElementById("rescueCard");
   const cast = document.getElementById("rescueGuides");
@@ -184,7 +184,8 @@ export function playGuideRescue({ guides, reward = 0, preview = false }) {
   document.getElementById("rescueName").textContent = names;
   document.getElementById("rescueTitle").textContent = guides.map((guide) => guide.title).join(" · ");
   document.getElementById("rescuePower").textContent = powers;
-  document.getElementById("rescueReward").textContent = preview || !reward ? "" : `+${reward} ants collected`;
+  document.getElementById("rescueReward").textContent =
+    preview || !reward ? "" : `+${reward} ants collected${magnetNote ? ` · ${magnetNote}` : ""}`;
   continueBtn.textContent = preview ? "Close" : "Continue";
   tryBtn.hidden = preview;
   tryBtn.textContent = "Try Power";
