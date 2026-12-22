@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1">
-<title>Pango & the Lost Guides v21</title>
+<title>Pango & the Lost Guides</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
@@ -123,73 +123,147 @@ function gridSize(lv){if(lv<4)return 4;if(lv<10)return 5;if(lv<20)return 6;if(lv
 function nColours(lv){if(lv<4)return 3;if(lv<10)return 4;return Math.min(gridSize(lv),4+Math.floor((lv-10)/5));}
 function antsNeeded(lv){return nColours(lv);}
 function touches(r1,c1,r2,c2){return Math.abs(r1-r2)<=1&&Math.abs(c1-c2)<=1;}
-function makeLevel(size,nCol,seed){
-  const regions=Array.from({length:size},()=>Array(size).fill(-1));
-  const sol=[];
-  const placed=[];
-  for(let i=0;i<nCol;i++){
-    let found=false;
-    for(let t=0;t<500&&!found;t++){
-      const r=(seed*3+i*5+t*2)%size;
-      const c=(seed*7+i*11+t*3)%size;
-      if(regions[r][c]!==-1)continue;
-      let ok=true;
-      for(let j=0;j<placed.length;j++){
-        const pr=placed[j][0],pc=placed[j][1];
-        if(pr===r||pc===c||touches(r,c,pr,pc)){ok=false;break;}
+
+function countSolutions(regions, size, nCol) {
+  let count = 0;
+  const usedRow = new Array(size).fill(false);
+  const usedCol = new Array(size).fill(false);
+  const usedColour = new Array(nCol).fill(false);
+  const placed = [];
+  
+  function canPlace(r, c) {
+    if (usedRow[r] || usedCol[c]) return false;
+    const col = regions[r][c];
+    if (usedColour[col]) return false;
+    for (const [pr, pc] of placed) {
+      if (touches(r, c, pr, pc)) return false;
+    }
+    return true;
+  }
+  
+  function solve(idx) {
+    if (count > 1) return;
+    if (idx === nCol) { count++; return; }
+    for (let r = 0; r < size && count <= 1; r++) {
+      if (usedRow[r]) continue;
+      for (let c = 0; c < size && count <= 1; c++) {
+        if (!canPlace(r, c)) continue;
+        usedRow[r] = usedCol[c] = true;
+        usedColour[regions[r][c]] = true;
+        placed.push([r, c]);
+        solve(idx + 1);
+        placed.pop();
+        usedRow[r] = usedCol[c] = false;
+        usedColour[regions[r][c]] = false;
       }
-      if(ok){regions[r][c]=i;sol.push(r+','+c);placed.push([r,c]);found=true;}
     }
   }
-  const dirs=[[0,1],[1,0],[0,-1],[-1,0]];
-  const queues=[];
-  for(let i=0;i<placed.length;i++)queues.push([[placed[i][0],placed[i][1],i]]);
-  let filled=sol.length;
-  const total=size*size;
-  let safety=0;
-  while(filled<total&&safety<size*size*4){
-    safety++;
-    let grew=false;
-    for(let i=0;i<queues.length;i++){
-      if(queues[i].length===0)continue;
-      const item=queues[i].shift();
-      const r=item[0],c=item[1],col=item[2];
-      for(let d=0;d<dirs.length;d++){
-        const nr=r+dirs[d][0],nc=c+dirs[d][1];
-        if(nr>=0&&nr<size&&nc>=0&&nc<size&&regions[nr][nc]===-1){
-          regions[nr][nc]=col;
-          queues[i].push([nr,nc,col]);
-          filled++;
-          grew=true;
-          if(filled>=total)break;
-        }
-      }
-      if(filled>=total)break;
-    }
-    if(!grew)break;
-  }
-  for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(regions[r][c]===-1){
-    let best=0,bestDist=999;
-    for(let i=0;i<placed.length;i++){
-      const d=Math.abs(r-placed[i][0])+Math.abs(c-placed[i][1]);
-      if(d<bestDist){bestDist=d;best=i;}
-    }
-    regions[r][c]=best;
-  }
-  return{regions:regions,sol:sol,size:size,nCol:nCol};
+  solve(0);
+  return count;
 }
-const levelCache={};
-function getLevel(lv){
-  if(!levelCache[lv]){
-    const s=gridSize(lv),n=nColours(lv);
-    levelCache[lv]=makeLevel(s,n,lv+17);
+
+function makeLevel(size, nCol, seed) {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const regions = Array.from({length:size}, () => Array(size).fill(-1));
+    const seeds = [];
+    const s = seed + attempt * 7;
+    
+    for (let i = 0; i < nCol; i++) {
+      let r, c, tries = 0;
+      do {
+        r = (s * 3 + i * 5 + tries * 2) % size;
+        c = (s * 7 + i * 11 + tries * 3) % size;
+        tries++;
+      } while (regions[r][c] !== -1 && tries < 50);
+      if (regions[r][c] !== -1) continue;
+      regions[r][c] = i;
+      seeds.push([r, c, i]);
+    }
+    if (seeds.length < nCol) continue;
+    
+    const dirs = [[0,1],[1,0],[0,-1],[-1,0]];
+    const queues = seeds.map(p => [[p[0], p[1], p[2]]]);
+    let filled = nCol;
+    const total = size * size;
+    let safety = 0;
+    while (filled < total && safety < total * 3) {
+      safety++;
+      let grew = false;
+      for (let i = 0; i < queues.length; i++) {
+        if (!queues[i].length) continue;
+        const [r, c, col] = queues[i].shift();
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < size && nc >= 0 && nc < size && regions[nr][nc] === -1) {
+            regions[nr][nc] = col;
+            queues[i].push([nr, nc, col]);
+            filled++;
+            grew = true;
+            if (filled >= total) break;
+          }
+        }
+        if (filled >= total) break;
+      }
+      if (!grew) break;
+    }
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      if (regions[r][c] === -1) {
+        let best = 0, bestDist = 999;
+        for (let i = 0; i < seeds.length; i++) {
+          const d = Math.abs(r - seeds[i][0]) + Math.abs(c - seeds[i][1]);
+          if (d < bestDist) { bestDist = d; best = i; }
+        }
+        regions[r][c] = seeds[best][2];
+      }
+    }
+    
+    const sols = countSolutions(regions, size, nCol);
+    if (sols === 1) {
+      const sol = [];
+      const usedRow = new Array(size).fill(false);
+      const usedCol = new Array(size).fill(false);
+      const usedColour = new Array(nCol).fill(false);
+      const placed = [];
+      function find(idx) {
+        if (idx === nCol) return true;
+        for (let r = 0; r < size; r++) {
+          if (usedRow[r]) continue;
+          for (let c = 0; c < size; c++) {
+            if (usedCol[c]) continue;
+            const col = regions[r][c];
+            if (usedColour[col]) continue;
+            let touch = false;
+            for (const [pr, pc] of placed) if (touches(r, c, pr, pc)) { touch = true; break; }
+            if (touch) continue;
+            usedRow[r] = usedCol[c] = usedColour[col] = true;
+            placed.push([r, c]);
+            if (find(idx + 1)) return true;
+            placed.pop();
+            usedRow[r] = usedCol[c] = usedColour[col] = false;
+          }
+        }
+        return false;
+      }
+      find(0);
+      for (const [r, c] of placed) sol.push(r + ',' + c);
+      return { regions, sol, size, nCol };
+    }
+  }
+  return makeLevel(size, Math.max(2, nCol - 1), seed + 100);
+}
+
+const levelCache = {};
+function getLevel(lv) {
+  if (!levelCache[lv]) {
+    const s = gridSize(lv), n = nColours(lv);
+    levelCache[lv] = makeLevel(s, n, lv + 17);
   }
   return levelCache[lv];
 }
 let ants=0,highest=1,cur=0,lastTap=0,antCells=new Set(),candidates=new Set();
 let guidesFound=[],isDragging=false,lastMarked=null,currentSize=4,currentRegions=[],currentNCol=0;
 try{const s=localStorage.getItem('pango');if(s){const o=JSON.parse(s);ants=o.ants||0;highest=o.highest||1;guidesFound=o.guides||[];}}catch(e){}
-function save(){localStorage.setItem('pango',JSON.stringify({ants:ants,highest:highest,guides:guidesFound}));}
+function save(){localStorage.setItem('pango',JSON.stringify({ants,highest,guides:guidesFound}));}
 const mapPango=document.getElementById('mapPango');
 function ui(){
   document.getElementById('ants').textContent=ants;
@@ -208,29 +282,27 @@ document.querySelectorAll('.node').forEach(n=>n.onclick=()=>{const lv=+n.dataset
 function startGame(){enter();}
 function toMap(){document.getElementById('game').classList.remove('active');document.getElementById('map').classList.add('active');nodes();move(cur+1);ui();}
 function enter(){
-  try{
-    const theme=themes[cur%themes.length];
-    document.getElementById('name').textContent=theme.name+' · Lv '+(cur+1);
-    document.getElementById('game').style.background=theme.bg;
-    candidates=new Set();
-    const lvData=getLevel(cur);
-    antCells=new Set(lvData.sol);
-    currentSize=lvData.size;currentRegions=lvData.regions;currentNCol=lvData.nCol;
-    document.getElementById('map').classList.remove('active');
-    document.getElementById('game').classList.add('active');
-    ui();
-    const g=document.getElementById('grid');
-    g.innerHTML='';
-    g.style.gridTemplateColumns='repeat('+currentSize+',1fr)';
-    g.style.gridTemplateRows='repeat('+currentSize+',1fr)';
-    for(let r=0;r<currentSize;r++)for(let c=0;c<currentSize;c++){
-      const cell=document.createElement('div');
-      cell.className='cell r'+lvData.regions[r][c];
-      cell.dataset.r=r;cell.dataset.c=c;
-      g.appendChild(cell);
-    }
-    setupDrag();
-  }catch(e){alert('Error: '+e.message);}
+  const theme=themes[cur%themes.length];
+  document.getElementById('name').textContent=theme.name+' · Lv '+(cur+1);
+  document.getElementById('game').style.background=theme.bg;
+  candidates=new Set();
+  const lvData=getLevel(cur);
+  antCells=new Set(lvData.sol);
+  currentSize=lvData.size;currentRegions=lvData.regions;currentNCol=lvData.nCol;
+  document.getElementById('map').classList.remove('active');
+  document.getElementById('game').classList.add('active');
+  ui();
+  const g=document.getElementById('grid');
+  g.innerHTML='';
+  g.style.gridTemplateColumns='repeat('+currentSize+',1fr)';
+  g.style.gridTemplateRows='repeat('+currentSize+',1fr)';
+  for(let r=0;r<currentSize;r++)for(let c=0;c<currentSize;c++){
+    const cell=document.createElement('div');
+    cell.className='cell r'+lvData.regions[r][c];
+    cell.dataset.r=r;cell.dataset.c=c;
+    g.appendChild(cell);
+  }
+  setupDrag();
 }
 function setupDrag(){
   const grid=document.getElementById('grid');
@@ -265,19 +337,13 @@ function isValidSolution(){
   if(candidates.size!==currentNCol)return false;
   const positions=[...candidates].map(k=>k.split(',').map(Number));
   const rows=new Set(),cols=new Set();
-  for(let i=0;i<positions.length;i++){
-    const r=positions[i][0],c=positions[i][1];
-    if(rows.has(r)||cols.has(c))return false;rows.add(r);cols.add(c);
-  }
+  for(const[r,c]of positions){if(rows.has(r)||cols.has(c))return false;rows.add(r);cols.add(c);}
   if(rows.size!==currentNCol||cols.size!==currentNCol)return false;
   const colours=new Set();
-  for(let i=0;i<positions.length;i++){
-    const r=positions[i][0],c=positions[i][1],col=currentRegions[r][c];
-    if(colours.has(col))return false;colours.add(col);
-  }
+  for(const[r,c]of positions){const col=currentRegions[r][c];if(colours.has(col))return false;colours.add(col);}
   if(colours.size!==currentNCol)return false;
   for(let i=0;i<positions.length;i++)for(let j=i+1;j<positions.length;j++){
-    const r1=positions[i][0],c1=positions[i][1],r2=positions[j][0],c2=positions[j][1];
+    const[r1,c1]=positions[i],[r2,c2]=positions[j];
     if(touches(r1,c1,r2,c2))return false;
   }
   return true;
@@ -298,7 +364,7 @@ function reveal(){
   ants-=REVEAL_COST;
   const key=remaining[Math.floor(Math.random()*remaining.length)];
   candidates.add(key);
-  const parts=key.split(','),r=+parts[0],c=+parts[1];
+  const[r,c]=key.split(',').map(Number);
   document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]').textContent='🐜';
   document.getElementById('status').textContent='Hint · '+candidates.size+' / '+currentNCol;
   ui();save();checkSolution();
