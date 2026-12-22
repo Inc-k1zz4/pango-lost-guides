@@ -124,37 +124,106 @@ function nColours(lv){if(lv<4)return 3;if(lv<10)return 4;return Math.min(gridSiz
 function antsNeeded(lv){return nColours(lv);}
 function touches(r1,c1,r2,c2){return Math.abs(r1-r2)<=1&&Math.abs(c1-c2)<=1;}
 
+function placeSolution(size, nCol, seed) {
+  const cats = [];
+  const usedRow = new Array(size).fill(false);
+  const usedCol = new Array(size).fill(false);
+  function place(idx) {
+    if (idx === nCol) return true;
+    const order = [];
+    for (let i = 0; i < size; i++) order.push(i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = (seed + idx * 13 + i * 7) % (i + 1);
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    for (const r of order) {
+      if (usedRow[r]) continue;
+      for (const c of order) {
+        if (usedCol[c]) continue;
+        let ok = true;
+        for (const [pr, pc] of cats) if (touches(r, c, pr, pc)) { ok = false; break; }
+        if (!ok) continue;
+        usedRow[r] = usedCol[c] = true;
+        cats.push([r, c]);
+        if (place(idx + 1)) return true;
+        cats.pop();
+        usedRow[r] = usedCol[c] = false;
+      }
+    }
+    return false;
+  }
+  if (place(0)) return cats;
+  return null;
+}
+
+function growRegions(size, cats) {
+  const regions = Array.from({length:size}, () => Array(size).fill(-1));
+  const queues = [];
+  for (let i = 0; i < cats.length; i++) {
+    const [r, c] = cats[i];
+    regions[r][c] = i;
+    queues.push([[r, c]]);
+  }
+  const dirs = [[0,1],[1,0],[0,-1],[-1,0]];
+  let filled = cats.length;
+  const total = size * size;
+  let safety = 0;
+  while (filled < total && safety < total * 4) {
+    safety++;
+    let grew = false;
+    for (let i = 0; i < queues.length; i++) {
+      if (!queues[i].length) continue;
+      const [r, c] = queues[i].shift();
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < size && nc >= 0 && nc < size && regions[nr][nc] === -1) {
+          regions[nr][nc] = i;
+          queues[i].push([nr, nc]);
+          filled++;
+          grew = true;
+          if (filled >= total) break;
+        }
+      }
+      if (filled >= total) break;
+    }
+    if (!grew) break;
+  }
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+    if (regions[r][c] === -1) {
+      let best = 0, bestDist = 999;
+      for (let i = 0; i < cats.length; i++) {
+        const d = Math.abs(r - cats[i][0]) + Math.abs(c - cats[i][1]);
+        if (d < bestDist) { bestDist = d; best = i; }
+      }
+      regions[r][c] = best;
+    }
+  }
+  return regions;
+}
+
 function countSolutions(regions, size, nCol) {
   let count = 0;
   const usedRow = new Array(size).fill(false);
   const usedCol = new Array(size).fill(false);
   const usedColour = new Array(nCol).fill(false);
   const placed = [];
-  
-  function canPlace(r, c) {
-    if (usedRow[r] || usedCol[c]) return false;
-    const col = regions[r][c];
-    if (usedColour[col]) return false;
-    for (const [pr, pc] of placed) {
-      if (touches(r, c, pr, pc)) return false;
-    }
-    return true;
-  }
-  
   function solve(idx) {
     if (count > 1) return;
     if (idx === nCol) { count++; return; }
     for (let r = 0; r < size && count <= 1; r++) {
       if (usedRow[r]) continue;
       for (let c = 0; c < size && count <= 1; c++) {
-        if (!canPlace(r, c)) continue;
-        usedRow[r] = usedCol[c] = true;
-        usedColour[regions[r][c]] = true;
+        if (usedCol[c]) continue;
+        const col = regions[r][c];
+        if (usedColour[col]) continue;
+        let touch = false;
+        for (const [pr, pc] of placed) if (touches(r, c, pr, pc)) { touch = true; break; }
+        if (touch) continue;
+        usedRow[r] = usedCol[c] = usedColour[col] = true;
         placed.push([r, c]);
         solve(idx + 1);
         placed.pop();
-        usedRow[r] = usedCol[c] = false;
-        usedColour[regions[r][c]] = false;
+        usedRow[r] = usedCol[c] = usedColour[col] = false;
       }
     }
   }
@@ -163,93 +232,16 @@ function countSolutions(regions, size, nCol) {
 }
 
 function makeLevel(size, nCol, seed) {
-  for (let attempt = 0; attempt < 80; attempt++) {
-    const regions = Array.from({length:size}, () => Array(size).fill(-1));
-    const seeds = [];
-    const s = seed + attempt * 7;
-    
-    for (let i = 0; i < nCol; i++) {
-      let r, c, tries = 0;
-      do {
-        r = (s * 3 + i * 5 + tries * 2) % size;
-        c = (s * 7 + i * 11 + tries * 3) % size;
-        tries++;
-      } while (regions[r][c] !== -1 && tries < 50);
-      if (regions[r][c] !== -1) continue;
-      regions[r][c] = i;
-      seeds.push([r, c, i]);
-    }
-    if (seeds.length < nCol) continue;
-    
-    const dirs = [[0,1],[1,0],[0,-1],[-1,0]];
-    const queues = seeds.map(p => [[p[0], p[1], p[2]]]);
-    let filled = nCol;
-    const total = size * size;
-    let safety = 0;
-    while (filled < total && safety < total * 3) {
-      safety++;
-      let grew = false;
-      for (let i = 0; i < queues.length; i++) {
-        if (!queues[i].length) continue;
-        const [r, c, col] = queues[i].shift();
-        for (const [dr, dc] of dirs) {
-          const nr = r + dr, nc = c + dc;
-          if (nr >= 0 && nr < size && nc >= 0 && nc < size && regions[nr][nc] === -1) {
-            regions[nr][nc] = col;
-            queues[i].push([nr, nc, col]);
-            filled++;
-            grew = true;
-            if (filled >= total) break;
-          }
-        }
-        if (filled >= total) break;
-      }
-      if (!grew) break;
-    }
-    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
-      if (regions[r][c] === -1) {
-        let best = 0, bestDist = 999;
-        for (let i = 0; i < seeds.length; i++) {
-          const d = Math.abs(r - seeds[i][0]) + Math.abs(c - seeds[i][1]);
-          if (d < bestDist) { bestDist = d; best = i; }
-        }
-        regions[r][c] = seeds[best][2];
-      }
-    }
-    
-    const sols = countSolutions(regions, size, nCol);
-    if (sols === 1) {
-      const sol = [];
-      const usedRow = new Array(size).fill(false);
-      const usedCol = new Array(size).fill(false);
-      const usedColour = new Array(nCol).fill(false);
-      const placed = [];
-      function find(idx) {
-        if (idx === nCol) return true;
-        for (let r = 0; r < size; r++) {
-          if (usedRow[r]) continue;
-          for (let c = 0; c < size; c++) {
-            if (usedCol[c]) continue;
-            const col = regions[r][c];
-            if (usedColour[col]) continue;
-            let touch = false;
-            for (const [pr, pc] of placed) if (touches(r, c, pr, pc)) { touch = true; break; }
-            if (touch) continue;
-            usedRow[r] = usedCol[c] = usedColour[col] = true;
-            placed.push([r, c]);
-            if (find(idx + 1)) return true;
-            placed.pop();
-            usedRow[r] = usedCol[c] = usedColour[col] = false;
-          }
-        }
-        return false;
-      }
-      find(0);
-      for (const [r, c] of placed) sol.push(r + ',' + c);
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const cats = placeSolution(size, nCol, seed + attempt * 11);
+    if (!cats) continue;
+    const regions = growRegions(size, cats);
+    if (countSolutions(regions, size, nCol) === 1) {
+      const sol = cats.map(([r, c]) => r + ',' + c);
       return { regions, sol, size, nCol };
     }
   }
-  return makeLevel(size, Math.max(2, nCol - 1), seed + 100);
+  return makeLevel(size, Math.max(2, nCol - 1), seed + 200);
 }
 
 const levelCache = {};
