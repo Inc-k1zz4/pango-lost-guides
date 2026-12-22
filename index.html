@@ -232,7 +232,7 @@ function makeLevel(size, nCol, seed) {
     }
   }
   
-  return {regions, sol, size};
+  return {regions, sol, size, nCol};
 }
 
 const levelCache = {};
@@ -250,6 +250,8 @@ let guidesFound=[];
 let isDragging = false;
 let lastMarked = null;
 let currentSize = 4;
+let currentRegions = [];
+let currentNCol = 0;
 try{const s=localStorage.getItem('pango');if(s){const o=JSON.parse(s);ants=o.ants||0;highest=o.highest||1;guidesFound=o.guides||[];}}catch(e){}
 function save(){localStorage.setItem('pango',JSON.stringify({ants,highest,guides:guidesFound}));}
 const mapPango=document.getElementById('mapPango');
@@ -282,6 +284,8 @@ function enter(){
   const lvData = getLevel(cur);
   antCells = new Set(lvData.sol);
   currentSize = lvData.size;
+  currentRegions = lvData.regions;
+  currentNCol = lvData.nCol;
   document.getElementById('map').classList.remove('active');
   document.getElementById('game').classList.add('active');
   ui();
@@ -397,28 +401,57 @@ function toggleCandidate(r,c){
     cell.textContent='🐜';
     cell.classList.add('candidate');
   }
-  document.getElementById('status').textContent=candidates.size+' / '+antCells.size+' placed';
+  document.getElementById('status').textContent=candidates.size+' / '+currentNCol+' placed';
   checkSolution();
 }
 
+function isValidSolution() {
+  if (candidates.size !== currentNCol) return false;
+  const positions = [...candidates].map(k => k.split(',').map(Number));
+  
+  // Check rows and columns unique
+  const rows = new Set();
+  const cols = new Set();
+  for (const [r, c] of positions) {
+    if (rows.has(r) || cols.has(c)) return false;
+    rows.add(r);
+    cols.add(c);
+  }
+  if (rows.size !== currentNCol || cols.size !== currentNCol) return false;
+  
+  // Check one per colour
+  const colours = new Set();
+  for (const [r, c] of positions) {
+    const col = currentRegions[r][c];
+    if (colours.has(col)) return false;
+    colours.add(col);
+  }
+  if (colours.size !== currentNCol) return false;
+  
+  // Check no touching
+  for (let i = 0; i < positions.length; i++) {
+    for (let j = i + 1; j < positions.length; j++) {
+      const [r1, c1] = positions[i];
+      const [r2, c2] = positions[j];
+      if (touches(r1, c1, r2, c2)) return false;
+    }
+  }
+  
+  return true;
+}
+
 function checkSolution(){
-  if(candidates.size !== antCells.size)return;
-  let match=true;
-  for(const k of candidates){
-    if(!antCells.has(k)){match=false;break;}
-  }
-  if(match){
-    document.querySelectorAll('.cell.candidate').forEach(c=>c.classList.remove('candidate'));
-    ants+=antsNeeded(cur)*10 + 40;
-    document.getElementById('status').textContent='Solved!';
-    eatAnimation();
-    document.getElementById('cornerPango').classList.add('celebrate');
-    setTimeout(()=>document.getElementById('cornerPango').classList.remove('celebrate'),850);
-    document.getElementById('wa').textContent=40+antsNeeded(cur)*10;
-    setTimeout(() => document.getElementById('win').classList.add('show'), 900);
-    if(cur+1>=highest&&cur+1<100)highest=cur+2;
-    ui();save();
-  }
+  if (!isValidSolution()) return;
+  document.querySelectorAll('.cell.candidate').forEach(c=>c.classList.remove('candidate'));
+  ants+=currentNCol*10 + 40;
+  document.getElementById('status').textContent='Solved!';
+  eatAnimation();
+  document.getElementById('cornerPango').classList.add('celebrate');
+  setTimeout(()=>document.getElementById('cornerPango').classList.remove('celebrate'),850);
+  document.getElementById('wa').textContent=40+currentNCol*10;
+  setTimeout(() => document.getElementById('win').classList.add('show'), 900);
+  if(cur+1>=highest&&cur+1<100)highest=cur+2;
+  ui();save();
 }
 
 function reveal(){
@@ -432,7 +465,7 @@ function reveal(){
   const cell = document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
   cell.textContent = '🐜';
   cell.classList.add('candidate');
-  document.getElementById('status').textContent='Hint · '+candidates.size+' / '+antCells.size;
+  document.getElementById('status').textContent='Hint · '+candidates.size+' / '+currentNCol;
   ui();
   save();
   checkSolution();
