@@ -26,13 +26,13 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#0d0a08;color:#ff
 .pango.arrive img{animation:pop .6s}
 @keyframes pop{0%{transform:scale(.4)}55%{transform:scale(1.25)}100%{transform:scale(1)}}
 .play{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:linear-gradient(145deg,#D2691E,#8B4513);color:#fff;border:none;padding:14px 42px;font-size:1.2em;font-weight:800;border-radius:40px;box-shadow:0 7px 0 #5C2E0A,0 10px 16px rgba(0,0,0,.35);z-index:50;cursor:pointer}
-#game{display:flex;flex-direction:column;align-items:center;padding:8px 6px 10px;position:relative;height:100%;background-size:cover;background-position:center}
-.top-bar{width:100%;display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:.9em;margin-bottom:2px}
-.status-wrap{text-align:center;margin:1px 0}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;width:min(96vw,400px);flex:1;max-height:72vh;aspect-ratio:1;margin:4px 0;position:relative;background:rgba(40,28,16,.35);padding:4px;border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 4px rgba(0,0,0,.2)}
-.cell{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.6em;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.25),inset 0 1px 3px rgba(255,255,255,.3);transition:transform .08s;position:relative;overflow:hidden}
-.cell:active{transform:scale(.96)}
-.cell::after{content:'';position:absolute;top:0;left:0;right:0;height:30%;background:linear-gradient(180deg,rgba(255,255,255,.35),transparent);border-radius:8px 8px 30% 30%;pointer-events:none}
+#game{display:flex;flex-direction:column;align-items:center;padding:6px 4px 8px;position:relative;height:100%;background-size:cover;background-position:center}
+.top-bar{width:100%;display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:.85em;margin-bottom:1px}
+.status-wrap{text-align:center;margin:0}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;width:min(98vw,380px);flex:1;max-height:76vh;aspect-ratio:1;margin:2px 0;position:relative;background:rgba(30,20,10,.4);padding:3px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 1px 3px rgba(0,0,0,.2)}
+.cell{aspect-ratio:1;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:1.35em;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.2),inset 0 1px 2px rgba(255,255,255,.25);transition:transform .06s;position:relative;overflow:hidden}
+.cell:active{transform:scale(.97)}
+.cell::after{content:'';position:absolute;top:0;left:0;right:0;height:25%;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent);border-radius:5px 5px 20% 20%;pointer-events:none}
 .r0{background:linear-gradient(145deg,#E85D04,#9D0208)}
 .r1{background:linear-gradient(145deg,#FFBA08,#FAA307)}
 .r2{background:linear-gradient(145deg,#6A994E,#386641)}
@@ -41,25 +41,25 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#0d0a08;color:#ff
 .r5{background:linear-gradient(145deg,#BC6C25,#6F4518)}
 .r6{background:linear-gradient(145deg,#DDA15E,#BC6C25)}
 .r7{background:linear-gradient(145deg,#606C38,#283618)}
-.corner-pango{position:absolute;bottom:6px;right:6px;width:56px;height:56px;z-index:40;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
+.corner-pango{position:absolute;bottom:4px;right:4px;width:48px;height:48px;z-index:40;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))}
 .corner-pango img{width:100%;height:100%;object-fit:contain;animation:idle 2s infinite}
-@keyframes idle{50%{transform:translateY(-4px)}}
+@keyframes idle{50%{transform:translateY(-3px)}}
 .corner-pango.celebrate img{animation:celebrate .85s}
-@keyframes celebrate{0%{transform:scale(1)}30%{transform:scale(1.35) rotate(-10deg)}70%{transform:scale(1.15) rotate(8deg)}100%{transform:scale(1)}}
-.guides{position:absolute;bottom:6px;left:6px;display:flex;gap:3px;z-index:40}
-.guide{width:42px;height:42px;font-size:1.8em;display:none;align-items:center;justify-content:center;animation:bob 1.6s infinite}
+@keyframes celebrate{0%{transform:scale(1)}30%{transform:scale(1.3) rotate(-10deg)}70%{transform:scale(1.1) rotate(8deg)}100%{transform:scale(1)}}
+.guides{position:absolute;bottom:4px;left:4px;display:flex;gap:2px;z-index:40}
+.guide{width:36px;height:36px;font-size:1.6em;display:none;align-items:center;justify-content:center;animation:bob 1.6s infinite}
 .guide.show{display:flex}
-button{background:linear-gradient(145deg,#D2691E,#8B4513);color:#fff;border:none;padding:7px 14px;border-radius:12px;font-weight:700;cursor:pointer;margin:1px;font-size:.85em;box-shadow:0 3px 0 #5C2E0A}
+button{background:linear-gradient(145deg,#D2691E,#8B4513);color:#fff;border:none;padding:6px 12px;border-radius:10px;font-weight:700;cursor:pointer;margin:1px;font-size:.8em;box-shadow:0 2px 0 #5C2E0A}
 button:disabled{opacity:.5;cursor:not-allowed}
 #win,#slide{position:absolute;inset:0;background:rgba(0,0,0,.72);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:100;padding:16px}
 #win.show,#slide.show{display:flex}
-.particle{position:absolute;pointer-events:none;z-index:30;font-size:1em;animation:part 0.9s ease-out forwards}
+.particle{position:absolute;pointer-events:none;z-index:30;font-size:.9em;animation:part 0.9s ease-out forwards}
 @keyframes part{to{transform:translate(var(--dx),var(--dy)) scale(0.4);opacity:0}}
-.goal{font-weight:700;font-size:.85em;margin:1px 0;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.3)}
-.friend-anim{font-size:4.5em;animation:friendIn 1.2s ease-out}
+.goal{font-weight:600;font-size:.75em;margin:0;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.friend-anim{font-size:4em;animation:friendIn 1.2s ease-out}
 @keyframes friendIn{0%{transform:scale(0) rotate(-180deg);opacity:0}60%{transform:scale(1.3) rotate(10deg)}100%{transform:scale(1) rotate(0);opacity:1}}
-.candidate{opacity:0.8}
-.bottom-controls{margin-top:4px}
+.candidate{opacity:0.85}
+.bottom-controls{margin-top:2px}
 </style>
 </head>
 <body>
@@ -87,7 +87,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <div>🐜 <span id="gants">0</span></div>
     </div>
     <div class="status-wrap">
-      <div id="status" style="font-weight:600;font-size:.8em">Like Sudoku · One ant per colour · Rest empty</div>
+      <div id="status" style="font-weight:600;font-size:.75em">Like Sudoku · One ant per colour · Rest empty</div>
       <div class="goal" id="goal">Deduce the only positions</div>
     </div>
     <div class="grid" id="grid"></div>
@@ -256,11 +256,11 @@ function spawnAnts(cell){
     p.className='particle';
     p.textContent='🐜';
     const ang=(i/8)*Math.PI*2;
-    const dist=28+Math.random()*36;
+    const dist=24+Math.random()*32;
     p.style.setProperty('--dx',Math.cos(ang)*dist+'px');
     p.style.setProperty('--dy',Math.sin(ang)*dist+'px');
-    p.style.left=(cx-8)+'px';
-    p.style.top=(cy-10)+'px';
+    p.style.left=(cx-7)+'px';
+    p.style.top=(cy-9)+'px';
     grid.appendChild(p);
     setTimeout(()=>p.remove(),900);
   }
