@@ -142,10 +142,11 @@ function antsNeeded(lv) {
 }
 
 function makeLevel(nColours, seed) {
-  const regions = Array.from({length:5}, () => Array(5).fill(0));
+  const regions = Array.from({length:5}, () => Array(5).fill(-1));
   const sol = [];
   const usedRows = new Set();
   const usedCols = new Set();
+  const seeds = [];
   for (let c = 0; c < nColours; c++) {
     let r = (c * 2 + seed) % 5;
     let col = (c * 3 + seed * 2) % 5;
@@ -159,14 +160,29 @@ function makeLevel(nColours, seed) {
     usedRows.add(r);
     usedCols.add(col);
     sol.push(r + ',' + col);
-    for (let k = 0; k < 5; k++) {
-      const rr = Math.max(0, Math.min(4, r + ((k%3)-1)));
-      const cc = Math.max(0, Math.min(4, col + ((k%2)*2-1)));
-      if (regions[rr][cc] === 0) regions[rr][cc] = c;
+    seeds.push([r, col, c]);
+  }
+  const dirs = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]];
+  let filled = nColours;
+  while (filled < 25) {
+    let grew = false;
+    for (const [sr, sc, col] of seeds) {
+      const order = dirs.slice().sort(() => Math.random() - 0.5);
+      for (const [dr, dc] of order) {
+        const nr = sr + dr, nc = sc + dc;
+        if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5 && regions[nr][nc] === -1) {
+          regions[nr][nc] = col;
+          filled++;
+          grew = true;
+          break;
+        }
+      }
+      if (filled >= 25) break;
     }
+    if (!grew) break;
   }
   for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-    if (regions[r][c] === 0) regions[r][c] = (r + c + seed) % nColours;
+    if (regions[r][c] === -1) regions[r][c] = (r + c + seed) % nColours;
   }
   return {regions, sol};
 }
