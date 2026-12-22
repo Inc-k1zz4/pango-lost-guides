@@ -11,7 +11,7 @@ body{font-family:system-ui,sans-serif;background:#0d0a08;color:#fff}
 #app{position:relative;width:100%;height:100%}
 .screen{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .3s}
 .screen.active{opacity:1;pointer-events:all}
-#map{background-size:cover;background-position:center bottom;background-repeat:no-repeat;transition:background 1s}
+#map{background-size:cover;background-position:center bottom;background-repeat:no-repeat;transition:background-position 1.4s cubic-bezier(.4,0,.2,1),background-size 1.4s cubic-bezier(.4,0,.2,1),background 1s}
 .hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;z-index:40}
 .pill{background:rgba(255,255,255,.95);color:#222;padding:5px 10px;border-radius:16px;font-weight:700;font-size:.9em;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .trail{position:absolute;inset:0;z-index:10}
@@ -234,7 +234,7 @@ function ui(){
   if(guidesFound[1]){document.getElementById('guide2').textContent=guidesFound[1];document.getElementById('guide2').classList.add('show');}
 }
 function nodes(){document.querySelectorAll('.node').forEach(n=>{const lv=+n.dataset.lv;n.classList.toggle('locked',lv>highest);n.classList.toggle('current',lv===cur+1);});}
-function move(lv){const n=document.querySelector('.node[data-lv="'+lv+'"]');if(!n)return;const mr=document.getElementById('map').getBoundingClientRect(),r=n.getBoundingClientRect();mapPango.classList.add('walking');mapPango.style.left=(r.left-mr.left)+'px';mapPango.style.top=(r.top-mr.top-20)+'px';setTimeout(()=>mapPango.classList.remove('walking'),1400);}
+function move(lv){const n=document.querySelector('.node[data-lv="'+lv+'"]');if(!n)return;const mr=document.getElementById('map').getBoundingClientRect(),r=n.getBoundingClientRect();mapPango.classList.add('walking');mapPango.style.left=(r.left-mr.left)+'px';mapPango.style.top=(r.top-mr.top-20)+'px';const mapEl=document.getElementById('map');const zoom=100+lv*3;const shift=50-(lv-1)*4;mapEl.style.backgroundSize=zoom+'%';mapEl.style.backgroundPosition=shift+'% '+(70-(lv-1)*5)+'%';setTimeout(()=>mapPango.classList.remove('walking'),1400);}
 document.querySelectorAll('.node').forEach(n=>n.onclick=()=>{const lv=+n.dataset.lv;if(lv<=highest){cur=lv-1;nodes();move(lv);updatePlayBtn();}});
 function startGame(){enter();}
 function toMap(){document.getElementById('game').classList.remove('active');document.getElementById('map').classList.add('active');nodes();move(cur+1);ui();}
