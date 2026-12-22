@@ -1,0 +1,49 @@
+name: decode-binary-assets
+on:
+  push:
+    branches: [main]
+    paths:
+      - "_binary_staging/**"
+permissions:
+  contents: write
+concurrency:
+  group: decode-binary-assets
+  cancel-in-progress: false
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Decode staged base64 assets into binary files
+        run: |
+          set -euo pipefail
+          if [ ! -f _binary_staging/READY ]; then
+            echo "Staging not complete yet (no READY marker); skipping."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import base64, pathlib
+          root = pathlib.Path("_binary_staging")
+          n = 0
+          for p in sorted(root.rglob("*.b64")):
+              rel = p.relative_to(root).as_posix()[:-4]
+              out = pathlib.Path(rel)
+              out.parent.mkdir(parents=True, exist_ok=True)
+              data = base64.b64decode(p.read_text(), validate=True)
+              out.write_bytes(data)
+              n += 1
+              print(rel, len(data))
+          print("decoded", n)
+          PY
+          rm -rf _binary_staging
+          rm -f .github/workflows/decode-binary-assets.yml
+      - name: Commit decoded assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Decode Pango app icon PNGs into place"
+          git push origin HEAD:main
