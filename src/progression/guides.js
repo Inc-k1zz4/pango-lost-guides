@@ -1,6 +1,7 @@
 import { GUIDES } from "../config.js";
 import { findSolution } from "../puzzle/solver.js";
 import { autoMarkAroundAnts } from "../puzzle/board.js";
+import { guideSrc, markGuideSprite } from "../anim/guideSprites.js";
 
 export function renderGuides(state, onReplay) {
   const roster = document.getElementById("guideRoster");
@@ -10,7 +11,7 @@ export function renderGuides(state, onReplay) {
     const card = document.createElement("article");
     card.className = `guide-card ${unlocked ? "unlocked" : "locked"}`;
     card.innerHTML = `
-      <img src="./assets/guides/${guide.id}.png" alt="${guide.name}">
+      <img src="${guideSrc(guide.id, unlocked ? "celebrate" : "idle")}" alt="${guide.name}" data-guide-id="${guide.id}">
       <div>
         <h3>${guide.name}</h3>
         <p>${guide.title}</p>
@@ -40,7 +41,8 @@ export function renderGuideBar(state, onUse) {
     btn.disabled = !unlocked;
     btn.dataset.guide = guide.id;
     btn.title = unlocked ? `${guide.name}: ${guide.ability}` : `${guide.name} locked`;
-    btn.innerHTML = `<img src="./assets/guides/${guide.id}.png" alt="${guide.name}"><span>${guide.name}</span>`;
+    btn.innerHTML = `<img src="${guideSrc(guide.id, "idle")}" alt="${guide.name}"><span>${guide.name}</span>`;
+    if (unlocked) markGuideSprite(btn.querySelector("img"), guide.id, "idle");
     btn.addEventListener("click", () => onUse(guide.id));
     bar.appendChild(btn);
   }

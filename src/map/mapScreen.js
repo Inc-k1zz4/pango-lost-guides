@@ -2,6 +2,7 @@ import { FIRST_GUIDE_ID, GUIDES, TEASER_LEVEL, TOTAL_LEVELS, guidesUnlockedAt, i
 import { applyParallax } from "./parallax.js";
 import { HORIZON_Y, besideTrail, drawTrail, hillScale, hillSlots } from "./trail.js";
 import { placeOnTrail } from "../anim/pango.js";
+import { markGuideSprite } from "../anim/guideSprites.js";
 
 function hillPixelSize(scale) {
   const base = Math.min(window.innerWidth * 0.36, 156);
@@ -10,10 +11,10 @@ function hillPixelSize(scale) {
 
 function placeMilestoneGuide(layer, slot, guide, index, viewH, horizonPx, pangoSide, bannerText) {
   const scale = hillScale(slot.t);
-  let size = Math.round(hillPixelSize(scale) * (slot.role === "current" ? 0.78 : 0.7));
+  let size = Math.round(hillPixelSize(scale) * (slot.role === "current" ? 1.28 : 1.12));
   const preferred = slot.role === "current" ? -pangoSide : slot.x >= 0.5 ? -1 : 1;
-  const y = Math.min(0.86, slot.y + 0.015);
-  const anchorY = 0.86;
+  const y = Math.min(0.9, slot.y + 0.02);
+  const anchorY = 0.96;
   let top = y * viewH - size * anchorY;
   if (top < horizonPx + 6) {
     const maxSize = Math.max(32, (y * viewH - (horizonPx + 6)) / anchorY);
@@ -26,14 +27,14 @@ function placeMilestoneGuide(layer, slot, guide, index, viewH, horizonPx, pangoS
     return cx - half >= 0.02 && cx + half <= 0.98;
   };
   let side = index === 0 ? preferred : pangoSide;
-  let offset = index === 0 ? 0.15 : 0.42;
+  let offset = index === 0 ? 0.2 : 0.46;
   let x = slot.x + side * offset;
   if (!fits(x, size)) {
-    offset = index === 0 ? 0.11 : 0.36;
+    offset = index === 0 ? 0.15 : 0.38;
     x = slot.x + side * offset;
   }
   if (!fits(x, size)) {
-    size = Math.min(size, Math.round(viewW * 0.2));
+    size = Math.min(size, Math.round(viewW * 0.34));
     x = slot.x + side * offset;
   }
   const half = (size / 2 + 6) / viewW;
@@ -65,17 +66,30 @@ function placeMilestoneGuide(layer, slot, guide, index, viewH, horizonPx, pangoS
   wrap.style.top = `${y * 100}%`;
   wrap.style.transform = `translate3d(-50%, -${anchorY * 100}%, 0)`;
 
+  const shadow = document.createElement("span");
+  shadow.className = "guide-shadow";
+  const sparkles = document.createElement("span");
+  sparkles.className = "guide-sparkles";
+  for (let i = 0; i < 6; i += 1) {
+    const spark = document.createElement("i");
+    spark.style.setProperty("--sx", `${18 + (i * 13) % 64}%`);
+    spark.style.setProperty("--sy", `${12 + (i * 17) % 58}%`);
+    spark.style.animationDelay = `${i * 0.18}s`;
+    sparkles.appendChild(spark);
+  }
+
   const bob = document.createElement("div");
   bob.className = "map-guide-bob";
   const img = document.createElement("img");
-  img.src = `./assets/guides/${guide.id}.png`;
+  markGuideSprite(img, guide.id, "idle");
   img.alt = `${guide.name} waiting by level ${slot.level}`;
+  if (side > 0) img.classList.add("face-left");
   bob.appendChild(img);
 
   const banner = document.createElement("span");
   banner.className = "milestone-banner";
-  banner.textContent = bannerText || (slot.role === "upcoming" ? "Lost Guide Ahead!" : guide.name);
-  wrap.append(bob, banner);
+  banner.textContent = bannerText || "A Lost Guide!";
+  wrap.append(shadow, sparkles, bob, banner);
   layer.appendChild(wrap);
   const bannerBox = banner.getBoundingClientRect();
   if (bannerBox.left < 6) banner.style.left = `calc(50% + ${6 - bannerBox.left}px)`;
@@ -182,6 +196,9 @@ export function visibleGuideData() {
     role: el.classList.contains("current") ? "current" : "upcoming",
     rect: el.getBoundingClientRect(),
     animation: getComputedStyle(el.querySelector(".map-guide-bob")).animationName,
+    src: el.querySelector("img")?.getAttribute("src") || "",
+    frame: el.querySelector("img")?.dataset.frame || "0",
+    radius: getComputedStyle(el.querySelector("img")).borderRadius,
   }));
 }
 

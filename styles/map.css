@@ -152,7 +152,41 @@
   will-change: transform;
 }
 
+.guide-shadow {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 1%;
+  height: 11%;
+  border-radius: 50%;
+  background: radial-gradient(rgba(50, 24, 8, 0.42), rgba(50, 24, 8, 0.12) 58%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.guide-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.guide-sparkles i {
+  position: absolute;
+  left: var(--sx);
+  top: var(--sy);
+  width: 7px;
+  height: 7px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: radial-gradient(#fff8d2, #f0c14d 55%, transparent 72%);
+  opacity: 0;
+  animation: guide-sparkle 1.6s ease-in-out infinite;
+}
+
 .map-guide-bob {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   transform-origin: 50% 100%;
@@ -167,7 +201,14 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
   filter: drop-shadow(0 8px 8px rgba(50, 24, 8, 0.32));
+}
+
+.map-guide img.face-left {
+  transform: scaleX(-1);
 }
 
 .map-guide.runoff {
@@ -208,8 +249,9 @@
 .milestone-banner {
   position: absolute;
   left: 50%;
-  top: -8px;
+  top: 16%;
   transform: translate3d(-50%, -100%, 0);
+  z-index: 3;
   white-space: nowrap;
   padding: 3px 8px;
   border-radius: 999px;
@@ -220,6 +262,18 @@
   font-weight: 900;
   box-shadow: 0 3px 0 #8a4b12;
   animation: banner-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes guide-sparkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.4);
+  }
+  45% {
+    opacity: 0.95;
+    transform: translate3d(0, -6px, 0) scale(1);
+  }
 }
 
 @keyframes guide-breathe {

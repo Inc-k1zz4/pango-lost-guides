@@ -1,4 +1,5 @@
 import { HORIZON_Y, trailPoint } from "../map/trail.js";
+import { guideFrames, guideSrc, markGuideSprite } from "./guideSprites.js";
 
 function wait(ms) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -48,7 +49,7 @@ export function playGuideCameo(guide) {
   const overlay = document.getElementById("guideCameo");
   const img = document.getElementById("guideCameoImg");
   const sparks = document.getElementById("cameoSparks");
-  img.src = `./assets/guides/${guide.id}.png`;
+  markGuideSprite(img, guide.id, "celebrate");
   img.alt = guide.name;
   burstDust(sparks, 14);
   overlay.classList.remove("show");
@@ -78,11 +79,15 @@ export function playGuideRunOff({ guideId = "lion", fromT = 0.08, toT = 0.74, du
   runner.className = "map-guide runoff";
   runner.id = "guideRunoff";
   runner.dataset.guide = guideId;
+  const shadow = document.createElement("span");
+  shadow.className = "guide-shadow";
   const img = document.createElement("img");
-  img.src = `./assets/guides/${guideId}.png`;
+  markGuideSprite(img, guideId, "run");
+  img.dataset.guideAnim = "runoff";
   img.alt = "Lion dashing ahead";
-  runner.appendChild(img);
+  runner.append(shadow, img);
   layer.appendChild(runner);
+  const runFrames = guideFrames(guideId, "run");
 
   const startPoint = trailPoint(fromT);
   runner.dataset.startY = String(startPoint.y);
@@ -91,6 +96,9 @@ export function playGuideRunOff({ guideId = "lion", fromT = 0.08, toT = 0.74, du
   return new Promise((resolve) => {
     const started = performance.now();
     let lastDust = 0;
+    let lastFrame = 0;
+    let runIndex = 0;
+    let prevX = startPoint.x;
 
     function puff(point) {
       const dust = document.createElement("span");
@@ -107,14 +115,22 @@ export function playGuideRunOff({ guideId = "lion", fromT = 0.08, toT = 0.74, du
       const trailT = fromT + (toT - fromT) * eased;
       const point = trailPoint(trailT);
       const horizonPx = HORIZON_Y * layer.clientHeight;
-      let size = 42 + point.persp * 78;
-      const maxSize = Math.max(28, (point.y * layer.clientHeight - (horizonPx + 8)) / 0.86);
+      let size = 68 + point.persp * 118;
+      const maxSize = Math.max(32, (point.y * layer.clientHeight - (horizonPx + 8)) / 0.96);
       size = Math.min(size, maxSize);
       runner.style.width = `${size}px`;
       runner.style.height = `${size}px`;
       runner.style.left = `${point.x * 100}%`;
       runner.style.top = `${point.y * 100}%`;
-      runner.style.transform = "translate3d(-50%, -86%, 0)";
+      runner.style.transform = "translate3d(-50%, -96%, 0)";
+      img.classList.toggle("face-left", point.x < prevX - 0.002);
+      prevX = point.x;
+      if (now - lastFrame > 80) {
+        runIndex = (runIndex + 1) % runFrames.length;
+        img.src = runFrames[runIndex];
+        img.dataset.frame = String(runIndex);
+        lastFrame = now;
+      }
       runner.style.opacity = String(t > 0.82 ? Math.max(0, 1 - (t - 0.82) / 0.18) : 1);
       runner.dataset.y = String(point.y);
       runner.dataset.scale = String(point.persp);
@@ -150,11 +166,17 @@ export function playGuideRescue({ guides, reward = 0, preview = false }) {
   burstDust(dust, 22);
   cast.innerHTML = "";
   guides.forEach((guide, index) => {
+    const figure = document.createElement("div");
+    figure.className = "rescue-figure";
+    const shadow = document.createElement("span");
+    shadow.className = "guide-shadow";
     const img = document.createElement("img");
-    img.src = `./assets/guides/${guide.id}.png`;
+    img.src = guideSrc(guide.id, "celebrate");
     img.alt = guide.name;
+    img.dataset.guideId = guide.id;
     img.style.animationDelay = `${0.12 + index * 0.12}s`;
-    cast.appendChild(img);
+    figure.append(shadow, img);
+    cast.appendChild(figure);
   });
 
   const names = guides.map((guide) => guide.name).join(" & ");

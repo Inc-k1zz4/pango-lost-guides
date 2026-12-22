@@ -178,6 +178,15 @@ def run_viewport(browser, base: str, width: int, height: int, tag: str, shots: b
             './assets/parallax/mid.png',
             './assets/parallax/near.png',
             './assets/guides/lion.png',
+            './assets/guides/lion/idle.png',
+            './assets/guides/lion/idle2.png',
+            './assets/guides/lion/walk1.png',
+            './assets/guides/lion/run1.png',
+            './assets/guides/lion/celebrate.png',
+            './assets/guides/leopard/idle.png',
+            './assets/guides/elephant/celebrate.png',
+            './assets/guides/rhino/walk1.png',
+            './assets/guides/buffalo/run1.png',
           ];
           const results = [];
           for (const src of urls) {
@@ -351,6 +360,23 @@ def assert_guide_on_ground(page, label: str, guide_id: str, level: int) -> None:
         guide["animation"] not in ("", "none"),
         guide["animation"],
     )
+    assert_true(
+        f"{label}: guide is a full-body sprite",
+        f"assets/guides/{guide_id}/" in guide.get("src", ""),
+        str(guide),
+    )
+    assert_true(
+        f"{label}: guide has no circular frame",
+        guide.get("radius", "0px") in ("0px", "0"),
+        str(guide.get("radius")),
+    )
+    page.wait_for_timeout(420)
+    later = next(g for g in page.evaluate("() => window.__PANGO__.visibleGuides()") if g["id"] == guide_id and g["level"] == level)
+    assert_true(
+        f"{label}: guide sprite frames cycle",
+        later.get("frame") != guide.get("frame") or later.get("src") != guide.get("src"),
+        f"{guide.get('src')} -> {later.get('src')}",
+    )
     hill = next(h for h in page.evaluate("() => window.__PANGO__.visibleHills()") if h["level"] == level)
     assert_true(
         f"{label}: guide stands beside mound {level}",
@@ -365,7 +391,7 @@ def run_level10(browser, base: str, width: int, height: int, tag: str, shots: bo
     state = page.evaluate("() => window.__PANGO__.getState()")
     assert_true(f"{tag} level 10: lion stays locked", "lion" not in state["unlockedGuides"], str(state["unlockedGuides"]))
     if shots:
-        page.screenshot(path=str(ARTIFACTS / "pango_level10_guide_teaser.png"), full_page=True)
+        page.screenshot(path=str(ARTIFACTS / "pango_level10_fullbody_lion.png"), full_page=True)
 
     page.click("#playBtn")
     page.wait_for_selector("#puzzleScreen.active")
@@ -376,23 +402,37 @@ def run_level10(browser, base: str, width: int, height: int, tag: str, shots: bo
         """() => {
           const el = document.getElementById('guideRunoff');
           const r = el.getBoundingClientRect();
-          return { y: Number(el.dataset.y), w: r.width, top: r.top };
+          const img = el.querySelector('img');
+          return { y: Number(el.dataset.y), w: r.width, top: r.top, src: img ? img.getAttribute('src') : '', frame: img ? img.dataset.frame : '' };
         }"""
     )
-    page.wait_for_timeout(700)
-    late = page.evaluate(
-        """() => {
-          const el = document.getElementById('guideRunoff');
-          if (!el) return null;
-          const r = el.getBoundingClientRect();
-          return { y: Number(el.dataset.y), w: r.width, top: r.top };
-        }"""
-    )
+    seen_frames = {early.get("src")}
+    late = None
+    for _ in range(8):
+        page.wait_for_timeout(90)
+        sample = page.evaluate(
+            """() => {
+              const el = document.getElementById('guideRunoff');
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              const img = el.querySelector('img');
+              return { y: Number(el.dataset.y), w: r.width, top: r.top, src: img ? img.getAttribute('src') : '', frame: img ? img.dataset.frame : '' };
+            }"""
+        )
+        if sample is None:
+            break
+        late = sample
+        if sample.get("src"):
+            seen_frames.add(sample["src"])
+        if late["y"] < early["y"] - 0.02 and late["w"] < early["w"] - 4 and len(seen_frames) >= 2:
+            break
     assert_true(f"{tag} level 10: run-off stays visible mid-dash", late is not None, "runner ended too soon")
     horizon_px = page.evaluate("() => window.__PANGO__.horizonY()") * height
     assert_true(f"{tag} level 10: run-off stays below horizon", early["top"] > horizon_px and late["top"] > horizon_px, f"{early} {late}")
     assert_true(f"{tag} level 10: lion runs toward the horizon", late["y"] < early["y"] - 0.02, f"{early} -> {late}")
     assert_true(f"{tag} level 10: lion shrinks with perspective", late["w"] < early["w"] - 4, f"{early} -> {late}")
+    assert_true(f"{tag} level 10: run-off uses full-body run frames", "lion/run" in (early.get("src") or "") and "lion/run" in (late.get("src") or ""), f"{early} -> {late}")
+    assert_true(f"{tag} level 10: run-off cycles run frames", len(seen_frames) >= 2, str(sorted(seen_frames)))
     page.wait_for_selector("#guideToast.show", timeout=4000)
     toast = page.locator("#guideToast").inner_text()
     assert_true(f"{tag} level 10: toast points to level 25", "Level 25" in toast, toast)
@@ -408,7 +448,7 @@ def run_level25(browser, base: str, width: int, height: int, tag: str, shots: bo
     page, errors, failed = open_seeded(browser, base, width, height, 24, 25)
     assert_guide_on_ground(page, f"{tag} level 25", "lion", 25)
     if shots:
-        page.screenshot(path=str(ARTIFACTS / "pango_level25_map_guide.png"), full_page=True)
+        page.screenshot(path=str(ARTIFACTS / "pango_level25_fullbody_lion.png"), full_page=True)
 
     page.click("#playBtn")
     page.wait_for_selector("#puzzleScreen.active")
@@ -425,9 +465,9 @@ def run_level25(browser, base: str, width: int, height: int, tag: str, shots: bo
     )
     assert_true(f"{tag} level 25: rescue celebration names Lion", rescue["name"] == "Lion", str(rescue))
     assert_true(f"{tag} level 25: rescue rays are present", rescue["rays"] >= 8, str(rescue))
-    assert_true(f"{tag} level 25: rescued lion portrait is shown", "lion.png" in rescue["guide"], str(rescue))
+    assert_true(f"{tag} level 25: rescued lion full-body celebrate sprite is shown", "lion/celebrate.png" in rescue["guide"], str(rescue))
     if shots:
-        page.screenshot(path=str(ARTIFACTS / "pango_level25_guide_rescued.png"), full_page=True)
+        page.screenshot(path=str(ARTIFACTS / "pango_level25_fullbody_rescue.png"), full_page=True)
 
     page.click("#rescueTry")
     page.wait_for_selector("#puzzleScreen.active")
@@ -436,6 +476,8 @@ def run_level25(browser, base: str, width: int, height: int, tag: str, shots: bo
     before = page.evaluate(CELL_METRICS)
     page.click('.guide-btn[data-guide="lion"]')
     page.wait_for_selector("#guideCameo.show", timeout=3000)
+    cameo_src = page.locator("#guideCameoImg").get_attribute("src") or ""
+    assert_true(f"{tag} level 25: power cameo shows full-body lion", "lion/celebrate.png" in cameo_src, cameo_src)
     during = page.evaluate(CELL_METRICS)
     assert_true(
         f"{tag} level 25: guide power keeps the board box stable",
@@ -456,6 +498,8 @@ def run_level25(browser, base: str, width: int, height: int, tag: str, shots: bo
     page.click("#guidesBtn")
     page.wait_for_selector("#guidesDrawer.open")
     assert_true(f"{tag} level 25: unlocked guide offers replay rescue", page.locator(".replay-rescue").count() >= 1)
+    drawer_src = page.locator(".guide-card.unlocked img").first.get_attribute("src") or ""
+    assert_true(f"{tag} level 25: guides drawer shows full-body celebrate sprite", "lion/celebrate.png" in drawer_src, drawer_src)
     page.close()
     assert_true(f"{tag} level 25: no page errors", not errors, " | ".join(errors))
     assert_true(f"{tag} level 25: no failed requests", not failed, " | ".join(failed))

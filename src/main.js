@@ -12,6 +12,7 @@ import {
 import { createPangoAnimator, walkAlongTrail } from "./anim/pango.js";
 import { playCelebration } from "./anim/celebrate.js";
 import { playGreeting, playGuideCameo, playGuideRescue, playGuideRunOff, showGuideToast } from "./anim/guideShow.js";
+import { startGuideSpriteLoop } from "./anim/guideSprites.js";
 import { bindBoardInput } from "./input/boardInput.js";
 import { renderMap, visibleGuideData, visibleHillData } from "./map/mapScreen.js";
 import { HORIZON_Y, besideTrail, sampleTrail, trailPoint } from "./map/trail.js";
@@ -411,6 +412,7 @@ function exposeDebug() {
 
 async function boot() {
   persist();
+  startGuideSpriteLoop();
   bindUi();
   refreshMap();
   greetMilestoneIfNeeded();
